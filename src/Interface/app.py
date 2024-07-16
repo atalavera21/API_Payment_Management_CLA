@@ -28,7 +28,7 @@ app = FastAPI(docs_url="/docs/openapi", redoc_url="/docs/reopenapi")
 app.title = "Microintegrator-Small-ERP"
 app.version = "1.0"
 
-context_path = os.getenv("CONTEXT_PATH")
+context_path = "/payment-management-b/v1"
 
 @app.get("/", response_model=ResponseAdapter)
 def default():
