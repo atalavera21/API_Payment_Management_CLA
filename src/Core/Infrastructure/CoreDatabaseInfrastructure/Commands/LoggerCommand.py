@@ -44,7 +44,7 @@ class LoggerCommand (ILoggerInfraestructure):
         if data == None:
             return None
 
-        return LoggerEntity(
+        return CoreLoggerEntity(
             idLogger=f'{data["_id"]}',
             idPadre=data["idPadre"],
             cApi=data["cApi"],

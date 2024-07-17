@@ -10,7 +10,6 @@ from Core.Domain.Commons.DependencyContainer import get_dependency
 from fastapi import APIRouter, Header, Query, Body
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
-import os
 import traceback
 import logging
 from typing import Optional
@@ -30,62 +29,6 @@ async def get_data_transf(
     messageIdentification: Optional[str] = Header(None),
     request: ContactSweepRequest = None,
 ):   
-
-    data_type = os.getenv("DATA_TYPE")
-
-    if data_type == "static":
-
-        response = {
-            "RetrieveContactSweepResponse": [
-                {
-                "ContactList": [
-                    {
-                    "Contact": {
-                        "PhoneNumber": "+519521454477"
-                    },
-                    "BankingServiceDetails": [
-                        {
-                        "DirectoryCode": "901",
-                        "CreditorAgent": {
-                            "FinancialInstitution": {
-                            "Identification": "0555"
-                            }
-                        }
-                        }
-                    ]
-                    }
-                ]
-                },
-                {
-                "ContactList": [
-                    {
-                    "Contact": {
-                        "PhoneNumber": "+519521454477"
-                    },
-                    "BankingServiceDetails": [
-                        {
-                        "DirectoryCode": "901",
-                        "CreditorAgent": {
-                            "FinancialInstitution": {
-                            "Identification": "0555"
-                            }
-                        }
-                        }
-                    ]
-                    }
-                ]
-                }
-            ]
-        }
-
-        print("-------------------------------------------------------------")
-        print(response)
-        print("-------------------------------------------------------------")
-
-        return JSONResponse(
-            status_code=200,
-            content=jsonable_encoder(response)
-        )
 
     try:
         # # Save Data for tracking

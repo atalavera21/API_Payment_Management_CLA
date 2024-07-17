@@ -4,11 +4,11 @@ import httpx
 
 class HttpClientContext(IHttpClientInfrastructure):
     def __init__(self):
-        pass
+        self.__timeout=15
 
     async def get_async(self, url:str, params=None, headers=None) -> HttpResponseEntity:   
-        async with httpx.AsyncClient() as client:            
-            response = await client.get(url, params=params, headers=headers, timeout=60)
+        async with httpx.AsyncClient(timeout=self.__timeout) as client:            
+            response = await client.get(url, params=params, headers=headers)
             try:
                 content = response.json()
             except:
@@ -22,7 +22,7 @@ class HttpClientContext(IHttpClientInfrastructure):
             )
 
     async def post_async(self, url:str, data=None, params=None, headers=None) -> HttpResponseEntity:
-        async with httpx.AsyncClient() as client:     
+        async with httpx.AsyncClient(timeout=self.__timeout) as client:            
             response = await client.post(url, json=data, params=params, headers=headers)
             try:
                 content = response.json()
@@ -37,7 +37,7 @@ class HttpClientContext(IHttpClientInfrastructure):
             )
 
     async def put_async(self, url:str, data=None, params=None, headers=None) -> HttpResponseEntity:
-        async with httpx.AsyncClient() as client:            
+        async with httpx.AsyncClient(timeout=self.__timeout) as client:            
             response = await client.put(url, json=data, params=params, headers=headers)
             
             try:
@@ -51,10 +51,10 @@ class HttpClientContext(IHttpClientInfrastructure):
                 Headers=response.headers,
                 Url=str(response.url)
             )
-            
-    async def patch_async(self, url:str, data=None, headers=None) -> HttpResponseEntity:
-        async with httpx.AsyncClient() as client:            
-            response = await client.patch(url, json=data, headers=headers)
+        
+    async def patch_async(self, url:str, data=None, params=None, headers=None) -> HttpResponseEntity:
+        async with httpx.AsyncClient(timeout=self.__timeout) as client:            
+            response = await client.patch(url, json=data, params=params, headers=headers)
             
             try:
                 content = response.json()
@@ -66,4 +66,4 @@ class HttpClientContext(IHttpClientInfrastructure):
                 Content=content,
                 Headers=response.headers,
                 Url=str(response.url)
-            )
+            )    

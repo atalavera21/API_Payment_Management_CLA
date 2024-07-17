@@ -17,5 +17,5 @@ class IHttpClientInfrastructure(ABC):
         pass
     
     @abstractmethod
-    async def patch_async(self, url:str, data=None, headers=None) -> HttpResponseEntity:
+    async def patch_async(self, url: str, data: dict, params: dict, headers: dict) -> HttpResponseEntity:
         pass

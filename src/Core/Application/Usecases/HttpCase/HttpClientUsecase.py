@@ -3,6 +3,18 @@ from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from Core.Domain.Interfaces.IHttpClientInfrastructure import IHttpClientInfrastructure
 
+# ********************************************************************************************************          
+# * Copyright © 2024 Caja Los Andes - All rights reserved.   
+# * 
+# * Info                  : Build a http request Handler.
+# *
+# * By                    : Victor Jhampier Caxi Maquera
+# * Email/Mobile/Phone    : vcaxi@cajalosandes.pe | 968991*14
+# *
+# * Creation date         : 07/04/2024
+# * 
+# **********************************************************************************************************
+
 class HttpClientUsecase(IHttpClientApplication):
     def __init__(self):
         self.__ApiClient:IHttpClientInfrastructure = get_dependency(IHttpClientInfrastructure)
@@ -73,4 +85,4 @@ class HttpClientUsecase(IHttpClientApplication):
     async def patch(self, body:dict=None) -> HttpResponseEntity:
         self.__cleaner()
         url = f"{self.__base_url}/{self.__endpoint}"
-        return await self.__ApiClient.patch_async(url, data=body, headers=self.__headers)
+        return await self.__ApiClient.patch_async(url, data=body, params=self.__params, headers=self.__headers)

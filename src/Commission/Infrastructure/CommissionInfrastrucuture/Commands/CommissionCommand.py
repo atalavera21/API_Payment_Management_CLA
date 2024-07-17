@@ -1,5 +1,6 @@
 from Core.Application.Interfaces.IHttpClientApplication import IHttpClientApplication
 from Core.Domain.Commons.DependencyContainer import get_dependency
+from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 
 from Commission.Domain.Entity.RegisterEntity.RegisterCommissionRequest import RegisterCommissionRequest
 from Commission.Domain.Entity.RegisterCommissionResponseEntity import RegisterCommissionResponseEntity, RegisterExternalTransfersResponse
@@ -16,16 +17,11 @@ from Commission.Domain.Entity.UpdateEntity.UpdateCommissionRequest import Update
 from Commission.Domain.Entity.ExecuteCommissionResponseEntity import ExecuteCommissionResponseEntity, ExecuteExternalTransfersResponseEntity, AgentCommissionEntity, ConceptDetailEntity, ExecuteCommissionEntity, ExecuteAmountEntity, ExecuteFinancialInstitutionEntity,ChargeBearerEntity
 from Commission.Domain.Entity.Response.RetrieveExternalTransfersResponse import RetrieveAccount,RetrievePersonIdentification
 
-from Core.Application.Adpaters.ComisionesCCE.EasyResponseHelper import EasyResponseHelper
 from Commission.Domain.Entity.ExecuteEntity.ExecuteCommissionRequest import ExecuteCommissionRequest
 
-from dotenv import dotenv_values
 from typing import Optional
 import logging
 import os
-
-import urllib.request
-from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 
 class CommissionCommand (ICommissionInfrastructure):    
     def __init__(self) -> None:
@@ -223,7 +219,7 @@ class CommissionCommand (ICommissionInfrastructure):
         try:
             result = await query.patch(body=request_body)
         except ConnectionError as ce:
-            raise ConnectionErrorException(f"Error de conexión al URL: {ce}")
+            raise Exception(f"Error de conexión al URL: {ce}")
 
         errors = []
         
@@ -294,7 +290,7 @@ class CommissionCommand (ICommissionInfrastructure):
         try:
             result = await result.get()
         except ConnectionError as ce:
-            raise ConnectionErrorException(f"Error de conexión al URL: {ce}")
+            raise Exception(f"Error de conexión al URL: {ce}")
 
         errors = []
         
@@ -440,8 +436,7 @@ class CommissionCommand (ICommissionInfrastructure):
                                     ).post(body=request_body)
         
         except ConnectionError as ce:
-            raise ConnectionErrorException(f"Error de conexión al URL: {ce}")
-
+            raise Exception(f"Error de conexión al URL: {ce}")
 
         if "errors" in result.Content:
             errors = [

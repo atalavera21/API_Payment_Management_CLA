@@ -1,3 +1,7 @@
+from Core.Application.Adpaters.ResponseAdapter import ResponseAdapter
+from Core.Application.Helpers.EasyResponseHelper import EasyResponseHelper
+from Core.Domain.Commons.DependencyContainer import get_dependency
+
 from Commission.Application.Interfaces.ICommissionCaseApplication import ICommissionCaseApplication
 from Commission.Domain.Interfaces.ICommissionInfrastructure import ICommissionInfrastructure
 from Commission.Domain.Entity.RetrieveCommissionResponseEntity import RetrieveCommissionResponseEntity
@@ -7,18 +11,17 @@ from Commission.Domain.Entity.RegisterEntity.RegisterCommissionRequest import Re
 from Commission.Domain.Entity.RegisterCommissionResponseEntity import RegisterCommissionResponseEntity
 from Commission.Domain.Entity.UpdateCommissionResponseEntity import UpdateCommissionResponseEntity
 from Commission.Domain.Entity.ExecuteCommissionResponseEntity import ExecuteCommissionResponseEntity
-
-from Core.Application.Adpaters.ExternalExecute.ExternalResponseAdapter import ExternalResponseAdapter
-
-from Core.Application.Adpaters.ResponseAdapter import ResponseAdapter
-from Core.Application.Adpaters.ComisionesCCE.GlobalErrorAdapter import GlobalErrorAdapter
-from Core.Application.Adpaters.ComisionesCCE.EasyResponseHelper import EasyResponseHelper
-from Core.Domain.Commons.DependencyContainer import get_dependency
+from Commission.Application.Adapters.ExternalResponseAdapter import ExternalResponseAdapter
+from Commission.Application.Adapters.GlobalErrorAdapter import GlobalErrorAdapter
+from Commission.Application.Helpers.EasySuccessResponseHelper import EasySuccessResponseHelper
+from Commission.Application.Helpers.EasyErrorResponseHelper import EasyErrorResponseHelper
 
 class CommissionCase(ICommissionCaseApplication):
     def __init__(self):
         self.__commission_repo:ICommissionInfrastructure = get_dependency(ICommissionInfrastructure)
-        self.__easy_response= EasyResponseHelper()
+        self.__easy_response = EasyResponseHelper()
+        self.__easy_success = EasySuccessResponseHelper()
+        self.__easy_error = EasyErrorResponseHelper()
     
     async def register_commission(self, channelIdentification:str, messageIdentification:str, request: RegisterCommissionRequest) -> ResponseAdapter:
         
@@ -30,7 +33,7 @@ class CommissionCase(ICommissionCaseApplication):
             raise Exception(f"Error general interno {ex}")
 
         if result.RegisterExternalTransfersResponse is not None:
-            return self.__easy_response.EasySuccessExternalRespond(result.RegisterExternalTransfersResponse, "register")
+            return self.__easy_success.EasySuccessExternalRespond(result.RegisterExternalTransfersResponse, "register")
 
         if result.error is not None:
             
@@ -40,7 +43,7 @@ class CommissionCase(ICommissionCaseApplication):
                     message=error.message
                 ) for error in result.error
             ]
-            return self.__easy_response.EasyListErrorRespond(errors)
+            return self.__easy_error.EasyListErrorRespond(errors)
         
         return self.__easy_response.EasyEmptyRespond()
 
@@ -54,7 +57,7 @@ class CommissionCase(ICommissionCaseApplication):
             raise Exception(f"Error general interno {ex}")
 
         if result.UpdateExternalTransfersResponse is not None:
-            return self.__easy_response.EasySuccessExternalRespond(result.UpdateExternalTransfersResponse, "update")
+            return self.__easy_success.EasySuccessExternalRespond(result.UpdateExternalTransfersResponse, "update")
 
         if result.error is not None:
             errors = [
@@ -63,7 +66,7 @@ class CommissionCase(ICommissionCaseApplication):
                     message=error.message
                 ) for error in result.error
             ]
-            return self.__easy_response.EasyListErrorRespond(errors)
+            return self.__easy_error.EasyListErrorRespond(errors)
         
         return self.__easy_response.EasyEmptyRespond()
 
@@ -77,7 +80,7 @@ class CommissionCase(ICommissionCaseApplication):
             raise Exception(f"Error general interno {ex}")
 
         if result.RetrieveExternalTransfersResponse is not None:
-            return self.__easy_response.EasySuccessExternalRespond(result.RetrieveExternalTransfersResponse, "retrieve")
+            return self.__easy_success.EasySuccessExternalRespond(result.RetrieveExternalTransfersResponse, "retrieve")
 
         if result.error is not None:
             errors = [
@@ -86,7 +89,7 @@ class CommissionCase(ICommissionCaseApplication):
                     message=error.message
                 ) for error in result.error
             ]
-            return self.__easy_response.EasyListErrorRespond(errors)
+            return self.__easy_error.EasyListErrorRespond(errors)
 
         if result.Errors is not None:
             return self.__easy_response.EasyEmptyRespond(result.error)
@@ -101,7 +104,7 @@ class CommissionCase(ICommissionCaseApplication):
             raise Exception(f"Error general interno {ex}")
 
         if result.ExecuteExternalTransfersResponseEntity is not None:
-            return self.__easy_response.EasySuccessExternalRespond(result.ExecuteExternalTransfersResponseEntity, "execute")
+            return self.__easy_success.EasySuccessExternalRespond(result.ExecuteExternalTransfersResponseEntity, "execute")
 
         # if result.error_flag is not None:
         #     return self.__easy_response.EasyErrorRespond(result.error[0].status_code,result.error[0].message)
@@ -113,6 +116,6 @@ class CommissionCase(ICommissionCaseApplication):
                     message=error.message
                 ) for error in result.error
             ]
-            return self.__easy_response.EasyListErrorRespond(errors)
+            return self.__easy_error.EasyListErrorRespond(errors)
 
         return self.__easy_response.EasyEmptyRespond()

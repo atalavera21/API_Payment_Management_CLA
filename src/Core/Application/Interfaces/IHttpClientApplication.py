@@ -38,7 +38,7 @@ class IHttpClientApplication(ABC):
     @abstractmethod
     def queries(self, queries:dict):
         pass
-
+    
     @abstractmethod
     async def get(self) -> HttpResponseEntity:
         pass

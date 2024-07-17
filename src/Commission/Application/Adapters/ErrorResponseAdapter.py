@@ -1,5 +1,5 @@
 from typing import Any, Optional
-from Core.Application.Adpaters.ComisionesCCE.GlobalErrorAdapter import GlobalErrorAdapter
+from Commission.Application.Adapters.GlobalErrorAdapter import GlobalErrorAdapter
 from pydantic import BaseModel, Field
 
 class ErrorResponseAdapter (BaseModel):    

@@ -11,7 +11,6 @@ from fastapi import APIRouter, Header, Query
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
 
-import os
 import traceback
 import logging
 from typing import Optional
@@ -36,54 +35,6 @@ async def get_data_transf(
     financialInstitutionIdentification : Optional[int] = Query(None),
     currencyInternalIdentifier : Optional[int] = Query(None),
 ):   
-
-    data_type = os.getenv("DATA_TYPE")
-
-    if data_type == "static":
-        response = {
-            "RetrieveExternalTransfersResponse": {
-                "InstructionIdentification": "5f1a4342e318e8f44cf59b48",
-                "Creditor": {
-                "PartyIdentification": {
-                    "IdentificationNumber": 45587745,
-                    "Name": "Jhon Doe"
-                },
-                "Account": {
-                    "CCIIdentification": "1234011-0052-89-0001234567856789"
-                },
-                "PhoneAddress": {
-                    "MobileNumber": "+51998885474"
-                },
-                "BankOperation": {
-                    "CustomerIndicator": True
-                }
-                },
-                "CreditorAgent": {
-                "Location": {
-                    "LocationCode": 1
-                },
-                "FinancialInstitution": {
-                    "Identification": "1"
-                }
-                },
-                "Debtor": {
-                "PersonName": {
-                    "FullName": "Jhon James"
-                },
-                "BankAccounts": [
-                    {
-                    "AccountIdentification": "12345678901234",
-                    "CCIIdentification": "00212345678901234567",
-                    "ProductIdentification": 2
-                    }
-                ]
-                }
-            }
-        } 
-        return JSONResponse(
-            status_code=200,
-            content=jsonable_encoder(response)
-        )
 
     try:
         # # Save Data for tracking
@@ -112,27 +63,7 @@ async def register_commissions_cla(
     channelIdentification: Optional[str] = Header(None),
     messageIdentification: Optional[str] = Header(None)
 ):
-    data_type = os.getenv("DATA_TYPE")
-
-    if data_type == "static":
-
-        response = {
-            "CreateExternalTransfersResponse": {
-                "ResponseCode": "00",
-                "InstructionIdentification": "5f1a4342e318e8f44cf59b48",
-                "MoneyTransferInstruction": {
-                "MoneyTransferInstructionAmount": {
-                    "Value": 500
-                }
-                }
-            }
-        }
-
-        return JSONResponse(
-            status_code=200,
-            content=jsonable_encoder(response)
-        )
-
+    
     try:
         # Save Data for tracking
         # tracker:ILoggerApplication = get_dependency(ILoggerApplication)

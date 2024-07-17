@@ -8,6 +8,18 @@ from Core.Domain.Interfaces.ILoggerInfraestructure import ILoggerInfraestructure
 from Core.Infrastructure.CoreDatabaseInfrastructure.Commands.LoggerCommand import LoggerCommand
 from Core.Infrastructure.HttpClientInfrastrucuture.HttpClientContext import HttpClientContext
 
+# ********************************************************************************************************          
+# * Copyright © 2024 Caja Los Andes - All rights reserved.   
+# * 
+# * Info                  : Dependency injection Handler.
+# *
+# * By                    : Victor Jhampier Caxi Maquera
+# * Email/Mobile/Phone    : vcaxi@cajalosandes.pe | 968991*14
+# *
+# * Creation date         : 07/04/2024
+# * 
+# **********************************************************************************************************
+
 class CoreApplicationSetting:
     def __init__(self) -> None:
         register_dependency(ILoggerInfraestructure, LoggerCommand)

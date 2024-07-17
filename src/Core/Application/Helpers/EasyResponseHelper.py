@@ -41,3 +41,4 @@ class EasyResponseHelper:
             status=nStatus
         )
         return responseError
+        return responseError.dict(exclude_unset=True)

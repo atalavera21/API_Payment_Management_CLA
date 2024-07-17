@@ -1,7 +1,7 @@
-from typing import Any, Optional
-from Core.Application.Adpaters.GlobalErrorAdapter import GlobalErrorAdapter
-from pydantic import BaseModel, Field
+from typing import Optional
+from pydantic import BaseModel
 
-class ErrorResponseAdapter (BaseModel):    
-    status:int = Field(exclude=True)
-    errors:list[GlobalErrorAdapter] | None = None
+class ErrorResponseAdapter(BaseModel):
+    status_code:str
+    message:Optional[str] = None
+    status: Optional[str] = None
