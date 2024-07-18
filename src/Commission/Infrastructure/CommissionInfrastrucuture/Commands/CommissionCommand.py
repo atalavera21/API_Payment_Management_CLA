@@ -291,11 +291,13 @@ class CommissionCommand (ICommissionInfrastructure):
             except ConnectionError as ce:
                 raise Exception(f"Error de conexión al URL: {ce}")
     
-        if res is None or res.Content is None:
-            raise Exception("La respuesta del servidor es nula")
+        print("----------------------------------------------------")
+        print(res.Content)
+        print(res.Url)
+        print(res.StatusCode)
+        print("----------------------------------------------------")
     
         if "errors" in res.Content:
-            raise Exception(f"Content has errors {res.Content}")
             errors = [
                 FieldErrorEntity(
                     status_code=item["status_code"],
@@ -305,7 +307,11 @@ class CommissionCommand (ICommissionInfrastructure):
             ]
             return RetrieveCommissionResponseEntity(RetrieveExternalTransfersResponse=None, error=errors)
 
-        raise Exception(f"Content has no errors {res.Content}")        
+        print("//////////////////////////////////////")
+        print(res.Content)
+        print(res.Url)
+        print(res.StatusCode)
+        print("//////////////////////////////////////")
         data = res.Content.get("RetrieveExternalTransfersResponse", {}).get("Commissions", [])
         commissions_list = [
             CommissionItem(
