@@ -291,12 +291,6 @@ class CommissionCommand (ICommissionInfrastructure):
             except ConnectionError as ce:
                 raise Exception(f"Error de conexión al URL: {ce}")
     
-        print("----------------------------------------------------")
-        print(res.Content)
-        print(res.Url)
-        print(res.StatusCode)
-        print("----------------------------------------------------")
-    
         if "errors" in res.Content:
             errors = [
                 FieldErrorEntity(
@@ -306,12 +300,7 @@ class CommissionCommand (ICommissionInfrastructure):
                 ) for item in res.Content.get("errors", [])
             ]
             return RetrieveCommissionResponseEntity(RetrieveExternalTransfersResponse=None, error=errors)
-
-        print("//////////////////////////////////////")
-        print(res.Content)
-        print(res.Url)
-        print(res.StatusCode)
-        print("//////////////////////////////////////")
+        
         data = res.Content.get("RetrieveExternalTransfersResponse", {}).get("Commissions", [])
         commissions_list = [
             CommissionItem(
