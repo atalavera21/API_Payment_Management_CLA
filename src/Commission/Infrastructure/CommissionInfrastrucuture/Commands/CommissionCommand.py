@@ -262,7 +262,7 @@ class CommissionCommand (ICommissionInfrastructure):
         if not any([channelIdentification, messageIdentification, transactionReference, transactionChannelReference, identificationOrContactInformation, interplazaTransactionIndicator, financialInstitutionIdentification]):
             result = await self.__builder_api_client.http(full_uri).get()
         else:
-            result = self.__builder_api_client.http(full_uri)
+            result: HttpResponseEntity = self.__builder_api_client.http(full_uri)
 
             headers = {}
             query_params = {}
@@ -291,15 +291,15 @@ class CommissionCommand (ICommissionInfrastructure):
             except ConnectionError as ce:
                 raise Exception(f"Error de conexión al URL: {ce}")
 
-        errors = [
-            FieldErrorEntity(
-                status_code=item["status_code"],
-                status="WARNING",
-                message=item["message"]
-            ) for item in result.Content.get("errors", [])
-        ]
-
-        if errors:
+        
+        if "errors" in result.Content:
+            errors = [
+                FieldErrorEntity(
+                    status_code=item["status_code"],
+                    status="WARNING",
+                    message=item["message"]
+                ) for item in result.Content.get("errors", [])
+            ]
             return RetrieveCommissionResponseEntity(RetrieveExternalTransfersResponse=None, error=errors)
 
         data = result.Content.get("RetrieveExternalTransfersResponse", {}).get("Commissions", [])
