@@ -259,11 +259,11 @@ class CommissionCommand (ICommissionInfrastructure):
         uriEndpoint = os.environ.get("URI_COMISIONES_CCE_LISTAR", "")
         full_uri = f"{baseUri}/{uriCommission}/{uriEndpoint}"
 
-        if not any([channelIdentification, messageIdentification, transactionReference, transactionChannelReference, identificationOrContactInformation, interplazaTransactionIndicator, financialInstitutionIdentification]):
-            result = await self.__builder_api_client.http(full_uri).get()
-        else:
-            result: HttpResponseEntity = self.__builder_api_client.http(full_uri)
+        result: HttpResponseEntity = self.__builder_api_client.http(full_uri)
 
+        if not any([channelIdentification, messageIdentification, transactionReference, transactionChannelReference, identificationOrContactInformation, interplazaTransactionIndicator, financialInstitutionIdentification]):
+            res = await result.get()
+        else:
             headers = {}
             query_params = {}
 
@@ -287,22 +287,23 @@ class CommissionCommand (ICommissionInfrastructure):
                 result.query(key, value)
             
             try:
-                result = await result.get()
+                res = await result.get()
             except ConnectionError as ce:
                 raise Exception(f"Error de conexión al URL: {ce}")
-
+    
         
-        if "errors" in result.Content:
+    
+        if "errors" in res.Content:
             errors = [
                 FieldErrorEntity(
                     status_code=item["status_code"],
                     status="WARNING",
                     message=item["message"]
-                ) for item in result.Content.get("errors", [])
+                ) for item in res.Content.get("errors", [])
             ]
             return RetrieveCommissionResponseEntity(RetrieveExternalTransfersResponse=None, error=errors)
 
-        data = result.Content.get("RetrieveExternalTransfersResponse", {}).get("Commissions", [])
+        data = res.Content.get("RetrieveExternalTransfersResponse", {}).get("Commissions", [])
         commissions_list = [
             CommissionItem(
                 Commission=Commission(
@@ -325,10 +326,10 @@ class CommissionCommand (ICommissionInfrastructure):
         ]
 
         response_entity = RetrieveCommissionResponseEntity(
-            RetrieveExternalTransfersResponse=RetrieveExternalTransfersResponse(Commissions=commissions_list) if data else None,
+            RetrieveExternalTransfersResponse=RetrieveExternalTransfersResponse(Commissions=commissions_list),
             error=None
         )
-
+        
         return response_entity
     
     async def execute_commission(self, 
