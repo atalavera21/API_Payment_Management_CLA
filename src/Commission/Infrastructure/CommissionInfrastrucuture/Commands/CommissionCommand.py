@@ -244,79 +244,68 @@ class CommissionCommand (ICommissionInfrastructure):
             error = errors if len(errors) > 0 else None
         )
 
-    async def retrieve_commission(self, channelIdentification:str = None, 
-                                        messageIdentification:str = None, 
-                                        transactionReference:int = None,
-                                        transactionChannelReference:int = None,
-                                        identificationOrContactInformation:int = None, 
-                                        interplazaTransactionIndicator: bool = None,
-                                        financialInstitutionIdentification: int = None) -> RetrieveCommissionResponseEntity:
+    async def retrieve_commission(
+        self, 
+        channelIdentification: Optional[str] = None,
+        messageIdentification: Optional[str] = None,
+        transactionReference: Optional[int] = None,
+        transactionChannelReference: Optional[int] = None,
+        identificationOrContactInformation: Optional[int] = None,
+        interplazaTransactionIndicator: Optional[bool] = None,
+        financialInstitutionIdentification: Optional[int] = None
+    ) -> RetrieveCommissionResponseEntity:
 
-        baseUri = os.environ.get("URI_BASE")
-        uriCommission = os.environ.get("URI_COMISIONES_CCE")
-        uriEndpoint = os.environ.get("URI_COMISIONES_CCE_LISTAR")
-        
-        if not baseUri.endswith('/'):
-            baseUri += '/'
-        if not uriCommission.endswith('/'):
-            uriCommission += '/'
-        
-        full_uri = baseUri + uriCommission + uriEndpoint
-        
-        if channelIdentification is None and messageIdentification is None and transactionReference is None and transactionChannelReference is None and identificationOrContactInformation is None and interplazaTransactionIndicator is None and financialInstitutionIdentification is None:
-                      
-            result:HttpResponseEntity = await self.__builder_api_client.http(full_uri).get()
-            pass
+        baseUri = os.environ.get("URI_BASE", "").rstrip('/')
+        uriCommission = os.environ.get("URI_COMISIONES_CCE", "").rstrip('/')
+        uriEndpoint = os.environ.get("URI_COMISIONES_CCE_LISTAR", "")
+        full_uri = f"{baseUri}/{uriCommission}/{uriEndpoint}"
 
-        result: HttpResponseEntity = self.__builder_api_client.http(full_uri)
+        if not any([channelIdentification, messageIdentification, transactionReference, transactionChannelReference, identificationOrContactInformation, interplazaTransactionIndicator, financialInstitutionIdentification]):
+            result = await self.__builder_api_client.http(full_uri).get()
+        else:
+            result = self.__builder_api_client.http(full_uri)
 
-        if channelIdentification is not None:
-            result.headers({"channelIdentification": channelIdentification})
+            headers = {}
+            query_params = {}
 
-        if messageIdentification is not None:
-            result.headers({"messageIdentification":messageIdentification})
+            if channelIdentification:
+                headers["channelIdentification"] = channelIdentification
+            if messageIdentification:
+                headers["messageIdentification"] = messageIdentification
+            if transactionReference:
+                query_params["transactionReference"] = transactionReference
+            if transactionChannelReference:
+                query_params["transactionChannelReference"] = transactionChannelReference
+            if identificationOrContactInformation:
+                query_params["identificationOrContactInformation"] = identificationOrContactInformation
+            if interplazaTransactionIndicator is not None:
+                query_params["interplazaTransactionIndicator"] = interplazaTransactionIndicator
+            if financialInstitutionIdentification:
+                query_params["financialInstitutionIdentification"] = financialInstitutionIdentification
 
-        if transactionReference is not None:
-            result.query("transactionReference", transactionReference)
+            result.headers(headers)
+            for key, value in query_params.items():
+                result.query(key, value)
+            
+            try:
+                result = await result.get()
+            except ConnectionError as ce:
+                raise Exception(f"Error de conexión al URL: {ce}")
 
-        if transactionChannelReference is not None:
-            result.query("transactionChannelReference", transactionChannelReference)
+        errors = [
+            FieldErrorEntity(
+                status_code=item["status_code"],
+                status="WARNING",
+                message=item["message"]
+            ) for item in result.Content.get("errors", [])
+        ]
 
-        if identificationOrContactInformation is not None:
-            result.query("identificationOrContactInformation", identificationOrContactInformation)
-
-        if interplazaTransactionIndicator is not None:
-            result.query("interplazaTransactionIndicator", interplazaTransactionIndicator)
-
-        if financialInstitutionIdentification is not None:
-            result.query("financialInstitutionIdentification", financialInstitutionIdentification)
-
-        try:
-            result = await result.get()
-        except ConnectionError as ce:
-            raise Exception(f"Error de conexión al URL: {ce}")
-
-        errors = []
-        
-        if "errors" in result.Content:
-            errors = [
-                FieldErrorEntity(
-                    status_code=item["status_code"],
-                    status="WARNING",
-                    message=item["message"]
-                )
-                for item in result.Content["errors"]
-            ]
-            response = RetrieveCommissionResponseEntity(RetrieveExternalTransfersResponse=None,error=errors)
-
-            return response
+        if errors:
+            return RetrieveCommissionResponseEntity(RetrieveExternalTransfersResponse=None, error=errors)
 
         data = result.Content.get("RetrieveExternalTransfersResponse", {}).get("Commissions", [])
-
-        commissions_list = []
-
-        for item in data:
-            commission = CommissionItem(
+        commissions_list = [
+            CommissionItem(
                 Commission=Commission(
                     Account=RetrieveAccount(**item['Comission']['Account']),
                     PersonIdentification=RetrievePersonIdentification(**item['Comission']['PersonIdentification']),
@@ -333,16 +322,15 @@ class CommissionCommand (ICommissionInfrastructure):
                     CreditorAgent=CreditorAgent(**item['Comission']['CreditorAgent']),
                     CurrencyDetails=CurrencyDetails(**item["Comission"]["CurrencyDetails"])
                 )
-            )
-            
-            commissions_list.append(commission)
+            ) for item in data
+        ]
 
         response_entity = RetrieveCommissionResponseEntity(
-            RetrieveExternalTransfersResponse=RetrieveExternalTransfersResponse(Commissions=commissions_list) if "RetrieveExternalTransfersResponse" in result.Content and len(result.Content["RetrieveExternalTransfersResponse"]) > 0 else None,
-            error=[FieldErrorEntity(**item) for item in result.Content["errors"]] if "errors" in result.Content else None
+            RetrieveExternalTransfersResponse=RetrieveExternalTransfersResponse(Commissions=commissions_list) if data else None,
+            error=None
         )
 
-        return response_entity    
+        return response_entity
     
     async def execute_commission(self, 
         request: Optional[ExecuteCommissionRequest] = None,
