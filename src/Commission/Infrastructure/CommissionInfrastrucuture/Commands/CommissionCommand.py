@@ -256,15 +256,19 @@ class CommissionCommand (ICommissionInfrastructure):
         uriCommission = os.environ.get("URI_COMISIONES_CCE")
         uriEndpoint = os.environ.get("URI_COMISIONES_CCE_LISTAR")
         
+        if not baseUri.endswith('/'):
+            baseUri += '/'
+        if not uriCommission.endswith('/'):
+            uriCommission += '/'
+        
+        full_uri = baseUri + uriCommission + uriEndpoint
+        
         if channelIdentification is None and messageIdentification is None and transactionReference is None and transactionChannelReference is None and identificationOrContactInformation is None and interplazaTransactionIndicator is None and financialInstitutionIdentification is None:
                       
-            result:HttpResponseEntity = await self.__builder_api_client.http(baseUri 
-                            ).endpoint(uriCommission + uriEndpoint
-                            ).get()
+            result:HttpResponseEntity = await self.__builder_api_client.http(full_uri).get()
             pass
 
-        result: HttpResponseEntity = self.__builder_api_client.http(baseUri
-                                ).endpoint(uriCommission + uriEndpoint)
+        result: HttpResponseEntity = self.__builder_api_client.http(full_uri)
 
         if channelIdentification is not None:
             result.headers({"channelIdentification": channelIdentification})
