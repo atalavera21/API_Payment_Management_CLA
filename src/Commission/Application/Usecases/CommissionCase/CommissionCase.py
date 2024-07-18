@@ -91,9 +91,6 @@ class CommissionCase(ICommissionCaseApplication):
             ]
             return self.__easy_error.EasyListErrorRespond(errors)
 
-        if result.Errors is not None:
-            return self.__easy_response.EasyEmptyRespond(result.error)
-
     async def execute_commission(self, channelIdentification:str, messageIdentification:str, request: ExecuteCommissionRequest) -> ExternalResponseAdapter:
         
         try:

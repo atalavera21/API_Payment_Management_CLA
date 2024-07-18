@@ -32,9 +32,10 @@ class CommissionCommand (ICommissionInfrastructure):
     
     async def register_commission(self, channelIdentification: str, messageIdentification: str, request: RegisterCommissionRequest) -> RegisterCommissionResponseEntity:
 
-        baseUri = os.environ.get("URI_BASE")
-        uriCommission = os.environ.get("URI_COMISIONES_CCE")
-        uriEndpoint = os.environ.get("URI_COMISIONES_CCE_REGISTRAR")
+        baseUri = os.environ.get("URI_BASE", "").rstrip('/')
+        uriCommission = os.environ.get("URI_COMISIONES_CCE", "").rstrip('/')
+        uriEndpoint = os.environ.get("URI_COMISIONES_CCE_REGISTRAR", "")
+        full_uri = f"{baseUri}/{uriCommission}/{uriEndpoint}"
 
         request_body = {
             "RegisterExternalTransfers": {
@@ -100,8 +101,6 @@ class CommissionCommand (ICommissionInfrastructure):
 
         errors = []
 
-        endpoint = uriCommission + uriEndpoint
-        
         try:
             headers = {
                 "channelIdentification": channelIdentification,
@@ -109,8 +108,7 @@ class CommissionCommand (ICommissionInfrastructure):
             }
             headers = {k: v for k, v in headers.items() if v is not None}
 
-            result: HttpResponseEntity = await self.__builder_api_client.http(baseUri
-                                                ).endpoint(endpoint
+            result: HttpResponseEntity = await self.__builder_api_client.http(full_uri
                                                 ).headers(headers
                                                 ).post(body=request_body)
         except ConnectionError as ce:
@@ -140,9 +138,10 @@ class CommissionCommand (ICommissionInfrastructure):
 
     async def update_commission(self, channelIdentification:str, messageIdentification:str, commissionCode:str, request: UpdateCommissionRequest) -> UpdateCommissionResponseEntity:
 
-        baseUri = os.environ.get("URI_BASE")
-        uriCommission = os.environ.get("URI_COMISIONES_CCE")
-        uriEndpoint = os.environ.get("URI_COMISIONES_CCE_ACTUALIZAR")
+        baseUri = os.environ.get("URI_BASE", "").rstrip('/')
+        uriCommission = os.environ.get("URI_COMISIONES_CCE", "").rstrip('/')
+        uriEndpoint = os.environ.get("URI_COMISIONES_CCE_ACTUALIZAR", "")
+        full_uri = f"{baseUri}/{uriCommission}/{uriEndpoint}"
 
         request_body = {
             "UpdateExternalTransfers": {
@@ -205,7 +204,7 @@ class CommissionCommand (ICommissionInfrastructure):
                 }
             }
         }
-        query:HttpResponseEntity = self.__builder_api_client.http(baseUri).endpoint(uriCommission + uriEndpoint)
+        query:HttpResponseEntity = self.__builder_api_client.http(full_uri)
                                 
         if channelIdentification is not None:
             query.headers({"channelIdentification": channelIdentification})
@@ -354,9 +353,10 @@ class CommissionCommand (ICommissionInfrastructure):
 
             return response
 
-        baseUri = os.environ.get("URI_BASE")
-        uriCommission = os.environ.get("URI_COMISIONES_CCE")
-        uriEndpoint = os.environ.get("URI_COMISIONES_CCE_CALCULAR")
+        baseUri = os.environ.get("URI_BASE", "").rstrip('/')
+        uriCommission = os.environ.get("URI_COMISIONES_CCE", "").rstrip('/')
+        uriEndpoint = os.environ.get("URI_COMISIONES_CCE_CALCULAR", "")
+        full_uri = f"{baseUri}/{uriCommission}/{uriEndpoint}"
 
         request_body = {
             "ExecuteExternalTransfers": {
@@ -421,10 +421,10 @@ class CommissionCommand (ICommissionInfrastructure):
 
         try:
 
-            result:HttpResponseEntity = await self.__builder_api_client.http(baseUri
-                                    ).endpoint(uriCommission + uriEndpoint
-                                    ).headers({"channelIdentification": channelIdentification,
-                                    "messageIdentification":messageIdentification}
+            result:HttpResponseEntity = await self.__builder_api_client.http(full_uri
+                                    ).headers({
+                                        "channelIdentification": channelIdentification,
+                                        "messageIdentification":messageIdentification}
                                     ).post(body=request_body)
         
         except ConnectionError as ce:
