@@ -108,7 +108,7 @@ async def update_commissions_cla(
         )
         # return JSONResponse(status_code=500,content=jsonable_encoder(EasyResponse.EasyBianErrorRespond("99",str(ex))))
 
-@CommissionController.get("/external-transfers/retrieve",response_model=ResponseAdapter)
+@CommissionController.get("/external-transfers/fees/retrieve",response_model=ResponseAdapter)
 
 async def retrieve_commissions_cla(
     channelIdentification: Optional[str] = Header(None),

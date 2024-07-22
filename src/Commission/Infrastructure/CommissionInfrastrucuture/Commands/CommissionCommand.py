@@ -478,7 +478,7 @@ class CommissionCommand (ICommissionInfrastructure):
                             )
                         ),
                         ChargeBearer=ChargeBearerEntity(
-                            BorneByCreditor=item["ChargeBearer"]["BorneByCreditor"]
+                            BorneByDebtorAgent=item["ChargeBearer"]["BorneByDebtorAgent"]
                         )
                     ) for item in data["ConceptDetails"]
                 ],
