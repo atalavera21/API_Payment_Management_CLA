@@ -1,13 +1,14 @@
 from TransferOrder.Application.Interfaces.ITransferOrderCaseApplication import ITransferOrderCaseApplication
-from TransferOrder.Domain.Entity.RegisterOrderEntity import RegisterOrderEntity
-from TransferOrder.Domain.Entity.CreateTransferOrderRequest import CreateTransferOrderRequest
+from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest import CreateTransferOrderRequest
+from TransferOrder.Domain.Entity.GetDataTransferEntity import GetDataTransferEntity
 
-from Core.Domain.Interfaces.ILoggerInfraestructure import ILoggerInfraestructure
-from Core.Application.Interfaces.ILoggerApplication import ILoggerApplication
+from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepRequestEntity import ContactSweepRequestEntity
+# from Core.Domain.Interfaces.ILoggerInfraestructure import ILoggerInfraestructure
+# from Core.Application.Interfaces.ILoggerApplication import ILoggerApplication
 from Core.Application.Adpaters.ResponseAdapter import ResponseAdapter
 from Core.Application.Helpers.EasyResponseHelper import EasyResponseHelper
 from Core.Domain.Commons.DependencyContainer import get_dependency
-from fastapi import APIRouter, Header, Query
+from fastapi import APIRouter, Header, Query, Body
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
 
@@ -23,7 +24,7 @@ console_handler = logging.StreamHandler()
 console_handler.setFormatter(logging.Formatter('[%(asctime)s] [%(levelname)s] %(message)s'))
 Logger.addHandler(console_handler)
 
-@TransferOrderController.get("/transfer-external/retrieve",response_model=ResponseAdapter)
+@TransferOrderController.get("/external-transfers/retrieve",response_model=ResponseAdapter)
 
 async def get_data_transf(
     channelIdentification: Optional[str] = Header(None),
@@ -34,6 +35,7 @@ async def get_data_transf(
     identificationOrContactValue : Optional[str] = Query(None),
     financialInstitutionIdentification : Optional[int] = Query(None),
     currencyInternalIdentifier : Optional[int] = Query(None),
+    personTypeIdentifier: Optional[int] = Query(None),
 ):   
 
     try:
@@ -41,8 +43,20 @@ async def get_data_transf(
         # tracker:ILoggerApplication = get_dependency(ILoggerApplication)
         # id_tracker = tracker.open_log("client","get",{})
 
+        request_data = GetDataTransferEntity(
+            channelIdentification=channelIdentification,
+            messageIdentification=messageIdentification,
+            typeOfIdentification=typeOfIdentification,
+            identityCardNumber=identityCardNumber,
+            identificationOrContactInformation=identificationOrContactInformation,
+            identificationOrContactValue=identificationOrContactValue,
+            financialInstitutionIdentification=financialInstitutionIdentification,
+            currencyInternalIdentifier=currencyInternalIdentifier,
+            personTypeIdentifier=personTypeIdentifier
+        )
+
         data:ITransferOrderCaseApplication = get_dependency(ITransferOrderCaseApplication)
-        response:ResponseAdapter = await data.get_transfer_order_data(channelIdentification, messageIdentification,typeOfIdentification,identityCardNumber,identificationOrContactInformation,identificationOrContactValue,financialInstitutionIdentification,currencyInternalIdentifier)
+        response:ResponseAdapter = await data.get_transfer_order_data(request_data)
         return JSONResponse(
             status_code=response.status,
             content=jsonable_encoder(response)
@@ -56,10 +70,39 @@ async def get_data_transf(
             content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Ocurrió el siguiente error: "+ str(ex)))
         )
 
+@TransferOrderController.post("/contact-sweep/evaluate",response_model=ResponseAdapter)
+
+async def consulta_de_barrido(
+    channelIdentification: Optional[str] = Header(None),
+    messageIdentification: Optional[str] = Header(None),
+    request: Optional[ContactSweepRequestEntity] = Body(None)
+):
+    
+    try:
+        # Save Data for tracking
+        # tracker:ILoggerApplication = get_dependency(ILoggerApplication)
+        # id_tracker = tracker.open_log("register","post",request)
+
+        data:ITransferOrderCaseApplication = get_dependency(ITransferOrderCaseApplication)
+        response:ResponseAdapter = await data.contact_sweep_evaluate(channelIdentification,messageIdentification,request)
+        response_dict=response.dict()
+        return JSONResponse(
+            status_code=response.status,
+            content=jsonable_encoder(response_dict)
+        )
+    
+    except Exception as ex:
+        track:str = traceback.format_exc()
+        Logger.error(track.replace('\n',' ').strip())
+        return JSONResponse(
+            status_code=500,
+            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Ocurrió el siguiente error: "+ str(ex)))
+        )
+        
 @TransferOrderController.post("/transfer-external/create",response_model=ResponseAdapter)
 
 async def register_commissions_cla(
-    request: Optional[CreateTransferOrderRequest]=None, 
+    request: Optional[CreateTransferOrderRequest] = None, 
     channelIdentification: Optional[str] = Header(None),
     messageIdentification: Optional[str] = Header(None)
 ):
@@ -70,10 +113,11 @@ async def register_commissions_cla(
         # id_tracker = tracker.open_log("register","post",request)
 
         data:ITransferOrderCaseApplication = get_dependency(ITransferOrderCaseApplication)
-        response:ResponseAdapter = await data.register_transfer_order(channelIdentification,messageIdentification,commissionCode,request)
+        response:ResponseAdapter = await data.create_transfer_order(channelIdentification,messageIdentification,request)
+        response_dict=response.dict()
         return JSONResponse(
             status_code=response.status,
-            content=jsonable_encoder(response)
+            content=jsonable_encoder(response_dict)
         )
     
     except Exception as ex:

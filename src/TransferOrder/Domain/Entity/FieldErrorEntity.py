@@ -3,5 +3,5 @@ from pydantic import BaseModel
 
 class FieldErrorEntity(BaseModel):
     status_code: str
-    status:str
+    status:Optional[str] = None
     message: str
