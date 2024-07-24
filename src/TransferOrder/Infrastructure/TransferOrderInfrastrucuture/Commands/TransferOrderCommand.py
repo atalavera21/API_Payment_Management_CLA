@@ -198,10 +198,10 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     },
                     "Contact": {
                         "PhoneNumber": None,
-                        "MobileNumber": f"{datos_debtor.get("cTelefono") if datos_debtor.get("cTelefono") is not None else None}"
+                        "MobileNumber": f"{datos_debtor.get('cTelefono') if datos_debtor.get('cTelefono') is not None else None}"
                     },
                     "Location": {
-                        "Address": f"{datos_debtor.get("cDireccionDomicilio") if datos_debtor.get("cDireccionDomicilio") is not None else None}"
+                        "Address": f"{datos_debtor.get('cDireccionDomicilio') if datos_debtor.get('cDireccionDomicilio') is not None else None}"
                     }
                 },
                 "CreditorAgent": {
@@ -480,7 +480,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         }
                         },
                         "ChargeBearer": {
-                        "BorneByDebtorAgent": false
+                        "BorneByDebtorAgent": False
                         }
                     },
                     {
@@ -491,7 +491,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         }
                         },
                         "ChargeBearer": {
-                        "BorneByDebtorAgent": false
+                        "BorneByDebtorAgent": False
                         }
                     },
                     {
@@ -502,7 +502,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         }
                         },
                         "ChargeBearer": {
-                        "BorneByDebtorAgent": true
+                        "BorneByDebtorAgent": True
                         }
                     }
                 ],
