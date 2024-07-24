@@ -8,7 +8,7 @@ class GetDataTransferEntity(BaseModel):
     identityCardNumber: Optional[str] = None
     identificationOrContactInformation: Optional[int] = None
     identificationOrContactValue: Optional[str] = None
-    financialInstitutionIdentification: Optional[int] = None
+    financialInstitutionIdentification: Optional[str] = None
     currencyInternalIdentifier: Optional[int] = None
     personTypeIdentifier: Optional[int] = None
     

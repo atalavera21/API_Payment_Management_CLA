@@ -14,6 +14,7 @@ from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepResponseEntity
 from TransferOrder.Domain.Entity.GetDataTransferEntity import GetDataTransferEntity
 
 from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest import CreateTransferOrderRequest
+from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderResponse import CreateTransferOrderResponse
 
 class TransferOrderCase(ITransferOrderCaseApplication):
     def __init__(self):
@@ -54,29 +55,16 @@ class TransferOrderCase(ITransferOrderCaseApplication):
     
     async def create_transfer_order(self, channelIdentification:str, messageIdentification: str, request:CreateTransferOrderRequest) -> ResponseAdapter:
         
-        return ResponseAdapter(
-            status=400,
-            errors=None,
-            data=None
-        )
-        
-        # try:
-        #     result:UpdateCommissionResponseEntity = await self.__commission_repo.update_commission(channelIdentification,messageIdentification,commissionCode,request)
-        # except ConnectionError as ce:
-        #     raise Exception(f"Error de conexión a la BD {ce}")
-        # except Exception as ex:
-        #     raise Exception(f"Error general interno {ex}")
+        try:
+            result:CreateTransferOrderResponse = await self.__transfer_repo.create_transfer_order(channelIdentification,messageIdentification,request)
+        except Exception as ex:
+            raise Exception(f"Error general interno {str(ex)}")
 
-        # if result.UpdateExternalTransfersResponse is not None:
-        #     return self.__easy_response.EasySuccessExternalRespond(result.UpdateExternalTransfersResponse, "update")
+        if result.CreateExternalTransfersResponse is not None:
+            return self.__easy_response.EasySuccessRespond(result.CreateExternalTransfersResponse)
 
-        # if result.error is not None:
-        #     errors = [
-        #         GlobalErrorAdapter(
-        #             status_code=error.status_code,
-        #             message=error.message
-        #         ) for error in result.error
-        #     ]
-        #     return self.__easy_response.EasyListErrorRespond(errors)
+        if result.errors is not None:
+            errors = [GlobalErrorAdapter(code=error.status_code, message=error.message) for error in result.errors]
+            return self.__easy_response.EasyListErrorRespond(errors)
         
-        # return self.__easy_response.EasyEmptyRespond()
+        return self.__easy_response.EasyEmptyRespond()

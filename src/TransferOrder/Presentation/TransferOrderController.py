@@ -33,7 +33,7 @@ async def get_data_transf(
     identityCardNumber : Optional[str] = Query(None),
     identificationOrContactInformation : Optional[int] = Query(None),
     identificationOrContactValue : Optional[str] = Query(None),
-    financialInstitutionIdentification : Optional[int] = Query(None),
+    financialInstitutionIdentification : Optional[str] = Query(None),
     currencyInternalIdentifier : Optional[int] = Query(None),
     personTypeIdentifier: Optional[int] = Query(None),
 ):   
@@ -59,7 +59,7 @@ async def get_data_transf(
         response:ResponseAdapter = await data.get_transfer_order_data(request_data)
         return JSONResponse(
             status_code=response.status,
-            content=jsonable_encoder(response)
+            content=jsonable_encoder(response.dict())
         )
     
     except Exception as ex:
@@ -85,10 +85,9 @@ async def consulta_de_barrido(
 
         data:ITransferOrderCaseApplication = get_dependency(ITransferOrderCaseApplication)
         response:ResponseAdapter = await data.contact_sweep_evaluate(channelIdentification,messageIdentification,request)
-        response_dict=response.dict()
         return JSONResponse(
             status_code=response.status,
-            content=jsonable_encoder(response_dict)
+            content=jsonable_encoder(response.dict())
         )
     
     except Exception as ex:
