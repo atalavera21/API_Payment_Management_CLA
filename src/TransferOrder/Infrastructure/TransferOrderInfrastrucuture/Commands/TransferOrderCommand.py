@@ -167,7 +167,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             
             return f"{primer_nombre} {segundo_nombre}"
 
-        debtor_full_nombre = f"{datos_debtor["cApellPaterno"]} {datos_debtor["cApellMaterno"]} {validarSegundoNombreExiste(datos_debtor["cPrimerNombre"],datos_debtor["cSegundoNombre"])}"
+        debtor_full_nombre = f"{datos_debtor['cApellPaterno']} {datos_debtor['cApellMaterno']} {validarSegundoNombreExiste(datos_debtor['cPrimerNombre'], datos_debtor['cSegundoNombre'])}"
 
         tipo_persona = "N" if request_data.personTypeIdentifier == 1 else "J"
         
@@ -388,7 +388,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "PersonIdentification": {
                     "PersonType": {
-                        "PersonTypeValue": tipo_persona_tipo,
+                        "PersonTypeValue": tipo_persona_tipo, # 
                         "PersonTypeIdentifier": tipo_persona_id
                     }
                 },
@@ -396,7 +396,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     "LocationCode": 64 # De donde obtener
                 },
                 "Transaction": {
-                    "TransactionTypeIdentifier": 210, #RETIRO DE TRANSFERENCIA INTERBANCARIA CCE se esta usando id pero puede cambiar en prod
+                    "TransactionTypeIdentifier": 210, #RETIRO DE TRANSFERENCIA INTERBANCARIA CCE se esta usando id pero puede cambiar en prod, mandar en duro en sistema
                     "Amount": {
                         "Value": request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value
                     },
@@ -413,7 +413,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "Product": {
                     "ProductIdentification": {
-                        "Identifier": 47 # consulta cuenta
+                        "Identifier": 47 # consulta cuenta sistema
                     },
                     "Channel": {
                         "ChannelReference": 1, # canal de apertura 
@@ -455,7 +455,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     "TransactionReference": None, # Opcional
                     "ReferenceTransactionId": json_consulta_transf_response["Transaction"]["InstructionIdentification"],
                     "Type": "320", # ESTATICO
-                    "ApplicationCriteria": "M", # servicio comisiones
+                    "ApplicationCriteria": "M", # servicio comisiones plaza / interplaza
                     "SameCustomerFlag": flag_mismo_cliente, # indicador mismo cliente
                     "PurposeCode": "OTHR", # Concepto otro es correcto, estatico
                     "UnstructuredInformation": None, # Opcional
@@ -469,7 +469,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     "YearOfThePayment": None # Opcional
                 },
                 "Channel": {
-                    "ChannelReference": "90" # 52 intero - 90 ventanilla
+                    "ChannelReference": channelIdentification # 52 intero - 90 ventanilla
                 },
                 "ConceptDetails": [ # datos comisiones
                     {
