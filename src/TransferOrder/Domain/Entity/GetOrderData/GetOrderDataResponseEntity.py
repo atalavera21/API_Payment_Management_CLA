@@ -34,8 +34,13 @@ class CreditorAgent(BaseModel):
 class PersonName(BaseModel):
     FullName: Optional[str]
 
+class AccountType(BaseModel):
+    AccountTypeValue: Optional[str] = None
+    AccountTypeIdentifier: Optional[int] = None
+
 class BankAccount(BaseModel):
     AccountIdentification: Optional[str]
+    AccountType: Optional[AccountType]
     CCIIdentification: Optional[str]
     ProductIdentification: Optional[int]
 

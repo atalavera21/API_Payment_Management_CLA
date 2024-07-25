@@ -7,7 +7,7 @@ from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepRequestEntity 
 from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepResponseEntity import ContactSweepResponseEntity, EvaluateContactSweepResponse, ContactListItem, Contact, BankingServiceDetail, CreditorAgent as CreditorAgentContactSweep, FinancialInstitution as FinancialInstitutionContactSweep
 from TransferOrder.Domain.Entity.FieldErrorEntity import FieldErrorEntity
 
-from TransferOrder.Domain.Entity.GetOrderData.GetOrderDataResponseEntity import GetOrderDataResponseEntity, RetrieveExternalTransfersResponse, Creditor, CreditorAgent, Debtor, PartyIdentification, Account, PhoneAddress, BankOperation, Location, FinancialInstitution, PersonName, BankAccount
+from TransferOrder.Domain.Entity.GetOrderData.GetOrderDataResponseEntity import GetOrderDataResponseEntity, RetrieveExternalTransfersResponse, Creditor, CreditorAgent, Debtor, PartyIdentification, Account, PhoneAddress, BankOperation, Location, FinancialInstitution, PersonName, BankAccount, AccountType as AccountTypeConsulta
 from TransferOrder.Domain.Entity.GetDataTransferEntity import GetDataTransferEntity 
 
 from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest import CreateTransferOrderRequest
@@ -18,6 +18,7 @@ from TransferOrder.Domain.Entity.CurrencyEntity import CurrencyEntity
 
 from TransferOrder.Domain.Enums.TipoCuentaEnum import TipoCuenta
 from TransferOrder.Domain.Enums.ModalidadConsultaCCIEnum import ModalidadConsultaCCIEnum
+from TransferOrder.Application.Helpers.CreateOrdenHelper import CreateOrdenHelper
 
 from typing import Optional
 
@@ -32,6 +33,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         self.logger = logging.getLogger(__name__)
         self.__base_uri_consulta = os.environ.get("URI_BASE", "").rstrip('/')
         self.__base_uri_transf = os.environ.get("URI_BASE_TRANSF", "").rstrip('/')
+        self.__common_helper = CreateOrdenHelper()
         
     logging.basicConfig(level=logging.INFO)
     
@@ -186,62 +188,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             numero_celular_creditor = "999999999"
             numero_CCI_creditor = request_data.identificationOrContactValue
             
-        # serviceRequestDummy = {
-        #     "RetrieveExternalTransfers": {
-        #         "DebtorAgent": {
-        #         "FinancialInstitution": {
-        #             "Identification": "0849"
-        #         }
-        #         },
-        #         "Debtor": {
-        #         "PersonName": {
-        #             "FullName": "RAMIREZ ZAMORA EFRAIN"
-        #         },
-        #         "PersonIdentification": {
-        #             "PersonType": "N",
-        #             "TypeOfIdentification": "1",
-        #             "IdentityCardNumber": "02273495"
-        #         },
-        #         "Contact": {
-        #             "PhoneNumber": None,
-        #             "MobileNumber": "992022498"
-        #         },
-        #         "Location": {
-        #             "Address": "JR PROGRESO SN CABANA"
-        #         }
-        #         },
-        #         "CreditorAgent": {
-        #         "FinancialInstitution": {
-        #             "Identification": "0023"
-        #         }
-        #         },
-        #         "Creditor": {
-        #         "CreditCard": None,
-        #         "Location": {
-        #             "Address": None
-        #         },
-        #         "Contact": {
-        #             "PhoneNumber": None,
-        #             "MobileNumber": "992022498"
-        #         },
-        #         "Account": {
-        #             "CCIIdentification": "02300121001311001976"
-        #         }
-        #         },
-        #         "Transaction": {
-        #             "Type": "320",
-        #             "ProxyValue": None,
-        #             "ProxyType": None,
-        #             "Channel": {
-        #                 "ChannelReference": "52"
-        #             },
-        #             "CurrencyDetails": {
-        #                 "CurrencyInternalIdentifier": "1"
-        #             }
-        #         }
-        #     }
-        # }
-        
         serviceRequest = {
             "RetrieveExternalTransfers": {
                 "DebtorAgent": {
@@ -356,6 +302,10 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             BankAccounts=[
                 BankAccount(
                     AccountIdentification=str(item["AccountIdentification"]),
+                    AccountType=AccountTypeConsulta(
+                        AccountTypeValue="INDIVIDUAL",
+                        AccountTypeIdentifier=1
+                    ),
                     CCIIdentification=str(item["CCIIdentification"]),
                     ProductIdentification=int(item["ProductIdentification"])
                 ) for item in consulta_response["Debtor"]["BankAccounts"]
@@ -374,6 +324,14 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
 
     async def create_transfer_order(self, channelIdentification:Optional[str] = None, messageIdentification: Optional[str] = None, request:Optional[CreateTransferOrderRequest] = None) -> CreateTransferOrderResponse:
 
+        return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"test"
+                )]
+            )
+
         datos_vacios = request.validate_empty_fields()
         
         if datos_vacios:
@@ -390,22 +348,26 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         try:
             consulta_transf_data = await self.__mongo_command.get_log(messageIdentification)
             
-            consulta_transf_to_json_response = json.loads(consulta_transf_data.cJsonResponse)
-            json_consulta_transf_response = consulta_transf_to_json_response["RetrieveExternalTransfersResponse"]
-            
             consulta_transf_to_json_request = json.loads(consulta_transf_data.cJsonRequest)
             json_consulta_transf_request = consulta_transf_to_json_request["RetrieveExternalTransfers"]
+            
+            consulta_transf_to_json_response = json.loads(consulta_transf_data.cJsonResponse)
+            json_consulta_transf_response = consulta_transf_to_json_response["RetrieveExternalTransfersResponse"]
             
         except Exception as ex:
             raise Exception(f"Error al consultar datos de consulta de transferencia :: {str(ex)}")
         
+        if not self.__common_helper.ValidateDebtorCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification):
+            raise Exception(f"El numero de CCI del cliente originante no le pertenece :: {str(ex)}")
+        
+        debtor_account = self.__common_helper.GetAccountByCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification)
+        
         uri_comisiones_cce_contexto = os.environ.get("URI_COMISIONES_CCE", "").strip('/')
         uri_comisiones_calculo = os.environ.get("URI_COMISIONES_CCE_CALCULAR", "").strip('/')
         
-        cci_debtor = request_data.Debtor.Account.CCIIdentification
-        id_cuenta_debtor = cci_debtor[6:-2].lstrip('0')
-        codigo_entidad_destino = cci_debtor[:3]
-        agencia_apertura_entidad_destino = cci_debtor[3:6]
+        id_cuenta_debtor = debtor_account.CCIIdentification[6:-2].lstrip('0')
+        codigo_entidad_destino = debtor_account.CCIIdentification[:3]
+        agencia_apertura_entidad_destino = debtor_account.CCIIdentification[3:6]
         
         if consulta_transf_to_json_request["RetrieveExternalTransfers"]["Debtor"]["PersonIdentification"]["PersonType"] == "N":
             tipo_persona_tipo = "NATURAL"
@@ -451,18 +413,18 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         }
                     },
                     "AccountType": {
-                        "AccountTypeValue": "INDIVIDUAL", # De donde obtener
-                        "AccountTypeIdentifier": 1
+                        "AccountTypeValue": debtor_account.AccountType.AccountTypeValue,
+                        "AccountTypeIdentifier": debtor_account.AccountType.AccountTypeIdentifier
                     }
                 },
                 "PersonIdentification": {
                     "PersonType": {
-                        "PersonTypeValue": tipo_persona_tipo, # 
+                        "PersonTypeValue": tipo_persona_tipo,
                         "PersonTypeIdentifier": tipo_persona_id
                     }
                 },
                 "Location": {
-                    "LocationCode": 64 # De donde obtener
+                    "LocationCode": None # De donde obtener
                 },
                 "Transaction": {
                     "TransactionTypeIdentifier": 210, #modificar capa sistema RETIRO DE TRANSFERENCIA INTERBANCARIA CCE se esta usando id pero puede cambiar en prod, mandar en duro en sistema
@@ -482,7 +444,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "Product": {
                     "ProductIdentification": {
-                        "Identifier": 47 # consulta cuenta sistema
+                        "Identifier": debtor_account.ProductIdentification # consulta cuenta sistema
                     },
                     "Channel": {
                         "ChannelReference": 1, # canal de apertura 
@@ -507,8 +469,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             
             full_uri_comision = f"{self.__base_uri_transf}/{uri_comisiones_cce_contexto}/{uri_comisiones_calculo}"
             self.__builder_api_client.http(full_uri_comision)
-            
-        
             
         except Exception as ex:
             raise Exception(f"Error al consultar datos de comisiones :: {str(ex)}")
