@@ -59,7 +59,7 @@ async def get_data_transf(
         response:ResponseAdapter = await data.get_transfer_order_data(request_data)
         return JSONResponse(
             status_code=response.status,
-            content=jsonable_encoder(response.dict())
+            content=jsonable_encoder(response.data)
         )
     
     except Exception as ex:
@@ -87,7 +87,7 @@ async def consulta_de_barrido(
         response:ResponseAdapter = await data.contact_sweep_evaluate(channelIdentification,messageIdentification,request)
         return JSONResponse(
             status_code=response.status,
-            content=jsonable_encoder(response.dict())
+            content=jsonable_encoder(response.data)
         )
     
     except Exception as ex:

@@ -143,22 +143,17 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         consulta_cliente_uri = os.environ.get("URI_CONSULTA_CLIENTE", "").strip('/')
         consulta_cliente_full_uri = f"{self.__base_uri_consulta}/{consulta_cliente_uri}"
 
-        # try:
-        #     consulta_cliente_data: HttpResponseEntity = await self.__builder_api_client.http(consulta_cliente_full_uri
-        #                                                     ).params({
-        #                                                         "idTipoDocumento": request_data.typeOfIdentification,
-        #                                                         "cDocumento": request_data.identityCardNumber,
-        #                                                         "idUsuario": 0,
-        #                                                         "idSectorEconomico": 0
-        #                                                     }).get()
-        # except Exception as ex:
-        #     raise Exception(f"Error al consultar datos del cliente :: {str(ex)}")
+        try:
+            consulta_cliente_data: HttpResponseEntity = await self.__builder_api_client.http(consulta_cliente_full_uri
+                                                            ).params({
+                                                                "idTipoDocumento": request_data.typeOfIdentification,
+                                                                "cDocumento": request_data.identityCardNumber,
+                                                                "idUsuario": 0,
+                                                                "idSectorEconomico": 0
+                                                            }).get()
+        except Exception as ex:
+            raise Exception(f"Error al consultar datos del cliente :: {str(ex)}")
         
-        # datos_debtor = consulta_cliente_data.Content["data"]
-        debtor_full_nombre = "RAMIREZ ZAMORA EFRAIN"
-        # debtor_full_nombre = f"{datos_debtor['cApellPaterno']} {datos_debtor['cApellMaterno']} {validarSegundoNombreExiste(datos_debtor['cPrimerNombre'], datos_debtor['cSegundoNombre'])}"
-        contexto_transf = os.environ.get("URI_TRANSF_CONSULTA", "").strip('/')
-
         def validarSegundoNombreExiste(primer_nombre:Optional[str], segundo_nombre:Optional[str]) -> Optional[str]:
             if primer_nombre == "" and segundo_nombre == "":
                 return "" 
@@ -167,6 +162,18 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 return primer_nombre
             
             return f"{primer_nombre} {segundo_nombre}"
+        
+        def convertirCanalCLA(channel:str) -> Optional[str]:
+            if channel == '1':
+                return '90'
+            elif channel == '11':
+                return '52'
+        
+        canal_operacion = convertirCanalCLA(request_data.channelIdentification)
+        
+        datos_debtor = consulta_cliente_data.Content["data"]
+        debtor_full_nombre = f"{datos_debtor['cApellPaterno']} {datos_debtor['cApellMaterno']} {validarSegundoNombreExiste(datos_debtor['cPrimerNombre'], datos_debtor['cSegundoNombre'])}"
+        contexto_transf = os.environ.get("URI_TRANSF_CONSULTA", "").strip('/')
 
         tipo_persona = "N" if request_data.personTypeIdentifier == 1 else "J"
         
@@ -179,117 +186,117 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             numero_celular_creditor = "999999999"
             numero_CCI_creditor = request_data.identificationOrContactValue
             
-        serviceRequestDummy = {
-            "RetrieveExternalTransfers": {
-                "DebtorAgent": {
-                "FinancialInstitution": {
-                    "Identification": "0849"
-                }
-                },
-                "Debtor": {
-                "PersonName": {
-                    "FullName": "RAMIREZ ZAMORA EFRAIN"
-                },
-                "PersonIdentification": {
-                    "PersonType": "N",
-                    "TypeOfIdentification": "1",
-                    "IdentityCardNumber": "02273495"
-                },
-                "Contact": {
-                    "PhoneNumber": None,
-                    "MobileNumber": "992022498"
-                },
-                "Location": {
-                    "Address": "JR PROGRESO SN CABANA"
-                }
-                },
-                "CreditorAgent": {
-                "FinancialInstitution": {
-                    "Identification": "0023"
-                }
-                },
-                "Creditor": {
-                "CreditCard": None,
-                "Location": {
-                    "Address": None
-                },
-                "Contact": {
-                    "PhoneNumber": None,
-                    "MobileNumber": "992022498"
-                },
-                "Account": {
-                    "CCIIdentification": "02300121001311001976"
-                }
-                },
-                "Transaction": {
-                    "Type": "320",
-                    "ProxyValue": None,
-                    "ProxyType": None,
-                    "Channel": {
-                        "ChannelReference": "52"
-                    },
-                    "CurrencyDetails": {
-                        "CurrencyInternalIdentifier": "1"
-                    }
-                }
-            }
-        }
-        
-        # serviceRequest = {
+        # serviceRequestDummy = {
         #     "RetrieveExternalTransfers": {
         #         "DebtorAgent": {
-        #             "FinancialInstitution": {
-        #                 "Identification": "0849"
-        #             }
+        #         "FinancialInstitution": {
+        #             "Identification": "0849"
+        #         }
         #         },
         #         "Debtor": {
-        #             "PersonName": {
-        #                 "FullName": f"{debtor_full_nombre if debtor_full_nombre is not None else None}"
-        #             },
-        #             "PersonIdentification": {
-        #                 "PersonType": f"{tipo_persona if tipo_persona is not None else None}",
-        #                 "TypeOfIdentification": f"{request_data.typeOfIdentification if request_data.typeOfIdentification is not None else None}",
-        #                 "IdentityCardNumber": f"{request_data.identityCardNumber if request_data.identityCardNumber is not None else None}"
-        #             },
-        #             "Contact": {
-        #                 "PhoneNumber": None,
-        #                 "MobileNumber": f"{datos_debtor.get('cTelefono') if datos_debtor.get('cTelefono') is not None else None}"
-        #             },
-        #             "Location": {
-        #                 "Address": f"{datos_debtor.get('cDireccionDomicilio') if datos_debtor.get('cDireccionDomicilio') is not None else None}"
-        #             }
+        #         "PersonName": {
+        #             "FullName": "RAMIREZ ZAMORA EFRAIN"
+        #         },
+        #         "PersonIdentification": {
+        #             "PersonType": "N",
+        #             "TypeOfIdentification": "1",
+        #             "IdentityCardNumber": "02273495"
+        #         },
+        #         "Contact": {
+        #             "PhoneNumber": None,
+        #             "MobileNumber": "992022498"
+        #         },
+        #         "Location": {
+        #             "Address": "JR PROGRESO SN CABANA"
+        #         }
         #         },
         #         "CreditorAgent": {
-        #             "FinancialInstitution": {
-        #                 "Identification": f"{request_data.financialInstitutionIdentification if request_data.financialInstitutionIdentification is not None else None}"
-        #             }
+        #         "FinancialInstitution": {
+        #             "Identification": "0023"
+        #         }
         #         },
         #         "Creditor": {
-        #             "CreditCard": None,
-        #             "Location": {
-        #                 "Address": None
-        #             },
-        #             "Contact": {
-        #                 "PhoneNumber": None,
-        #                 "MobileNumber": f"{numero_celular_creditor if numero_celular_creditor is not None else None}"
-        #             },
-        #             "Account": {
-        #                 "CCIIdentification": f"{numero_CCI_creditor if numero_CCI_creditor is not None else None}"
-        #             }
+        #         "CreditCard": None,
+        #         "Location": {
+        #             "Address": None
+        #         },
+        #         "Contact": {
+        #             "PhoneNumber": None,
+        #             "MobileNumber": "992022498"
+        #         },
+        #         "Account": {
+        #             "CCIIdentification": "02300121001311001976"
+        #         }
         #         },
         #         "Transaction": {
         #             "Type": "320",
         #             "ProxyValue": None,
         #             "ProxyType": None,
         #             "Channel": {
-        #                 "ChannelReference": f"{request_data.channelIdentification if request_data.channelIdentification is not None else None}"
+        #                 "ChannelReference": "52"
         #             },
         #             "CurrencyDetails": {
-        #                 "CurrencyInternalIdentifier": f"{request_data.currencyInternalIdentifier if request_data.currencyInternalIdentifier is not None else None}"
+        #                 "CurrencyInternalIdentifier": "1"
         #             }
         #         }
         #     }
         # }
+        
+        serviceRequest = {
+            "RetrieveExternalTransfers": {
+                "DebtorAgent": {
+                    "FinancialInstitution": {
+                        "Identification": "0849"
+                    }
+                },
+                "Debtor": {
+                    "PersonName": {
+                        "FullName": f"{debtor_full_nombre if debtor_full_nombre is not '' else None}"
+                    },
+                    "PersonIdentification": {
+                        "PersonType": f"{tipo_persona if tipo_persona is not '' else None}",
+                        "TypeOfIdentification": f"{request_data.typeOfIdentification if request_data.typeOfIdentification is not '' else None}",
+                        "IdentityCardNumber": f"{request_data.identityCardNumber if request_data.identityCardNumber is not '' else None}"
+                    },
+                    "Contact": {
+                        "PhoneNumber": None,
+                        "MobileNumber": f"{datos_debtor.get('cTelefono') if datos_debtor.get('cTelefono') is not '' else '999999999'}"
+                    },
+                    "Location": {
+                        "Address": f"{datos_debtor.get('cDireccionDomicilio') if datos_debtor.get('cDireccionDomicilio') is not '' else None}"
+                    }
+                },
+                "CreditorAgent": {
+                    "FinancialInstitution": {
+                        "Identification": f"{request_data.financialInstitutionIdentification if request_data.financialInstitutionIdentification is not None else None}"
+                    }
+                },
+                "Creditor": {
+                    "CreditCard": None,
+                    "Location": {
+                        "Address": None
+                    },
+                    "Contact": {
+                        "PhoneNumber": None,
+                        "MobileNumber": f"{numero_celular_creditor if numero_celular_creditor is not '' else None}"
+                    },
+                    "Account": {
+                        "CCIIdentification": f"{numero_CCI_creditor if numero_CCI_creditor is not '' else None}"
+                    }
+                },
+                "Transaction": {
+                    "Type": "320",
+                    "ProxyValue": None,
+                    "ProxyType": None,
+                    "Channel": {
+                        "ChannelReference": f"{canal_operacion if canal_operacion is not '' else None}"
+                    },
+                    "CurrencyDetails": {
+                        "CurrencyInternalIdentifier": f"{request_data.currencyInternalIdentifier if request_data.currencyInternalIdentifier is not None else None}"
+                    }
+                }
+            }
+        }
 
         consulta_endpoint = os.environ.get("URI_TRANSF_CONSULTA_RETRIEVE", "").strip('/')
         consulta_transf_full_uri = f"{self.__base_uri_transf}/{contexto_transf}/{consulta_endpoint}"
@@ -304,10 +311,10 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         
             consulta_transf_data: HttpResponseEntity = await self.__builder_api_client.http(consulta_transf_full_uri
                                                                                     ).headers(headers
-                                                                                    ).post(body=serviceRequestDummy)
+                                                                                    ).post(body=serviceRequest)
         except Exception as ex:
             raise Exception(f"Error al consultar servicio de consulta recurso transferencia :: {str(ex)}")
-
+        
         if "errors" in consulta_transf_data.Content:
             error_list = consulta_transf_data.Content["errors"]
             field_error_entities = [FieldErrorEntity(**error) for error in error_list]            
