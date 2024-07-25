@@ -22,7 +22,7 @@ class Creditor(BaseModel):
     BankOperation: Optional[BankOperation]
 
 class Location(BaseModel):
-    LocationCode: Optional[int]
+    LocationCode: Optional[str]
 
 class FinancialInstitution(BaseModel):
     Identification: Optional[str]
@@ -52,3 +52,11 @@ class RetrieveExternalTransfersResponse(BaseModel):
 class GetOrderDataResponseEntity(BaseModel):
     RetrieveExternalTransfersResponse: Optional[RetrieveExternalTransfersResponse] | None
     errors: List[FieldErrorEntity] | None
+    
+    def dict(self, *args, **kwargs):
+        original_dict = super().dict(*args, **kwargs)
+        if self.RetrieveExternalTransfersResponse is not None:
+            original_dict.pop('errors', None)
+        if self.errors is not None:
+            original_dict.pop('RetrieveExternalTransfersResponse', None)
+        return original_dict

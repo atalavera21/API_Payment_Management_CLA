@@ -29,7 +29,7 @@ class TransferOrderCase(ITransferOrderCaseApplication):
             raise Exception(f"Error al consultar el barrido :: {repr(ex)}")
         
         if result.EvaluateContactSweepResponse is not None:
-            return self.__easy_response.EasySuccessRespond(result.EvaluateContactSweepResponse)
+            return self.__easy_response.EasySuccessRespond(result.dict())
         
         if result.errors is not None:
             errors = [GlobalErrorAdapter(code=error.status_code, message=error.message) for error in result.errors]
@@ -45,7 +45,7 @@ class TransferOrderCase(ITransferOrderCaseApplication):
             raise Exception(f"Error general interno :: {str(ex)}")
 
         if result.RetrieveExternalTransfersResponse is not None:
-            return self.__easy_response.EasySuccessRespond(result.RetrieveExternalTransfersResponse)
+            return self.__easy_response.EasySuccessRespond(result.dict())
         
         if result.errors is not None:
             errors = [GlobalErrorAdapter(code=error.status_code, message=error.message) for error in result.errors]

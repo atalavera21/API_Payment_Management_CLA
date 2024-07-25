@@ -5,7 +5,7 @@ from TransferOrder.Domain.Entity.GetDataTransferEntity import GetDataTransferEnt
 from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepRequestEntity import ContactSweepRequestEntity
 # from Core.Domain.Interfaces.ILoggerInfraestructure import ILoggerInfraestructure
 # from Core.Application.Interfaces.ILoggerApplication import ILoggerApplication
-from Core.Application.Adpaters.ResponseAdapter import ResponseAdapter
+from TransferOrder.Application.Adapters.ResponseAdapter import ResponseAdapter
 from Core.Application.Helpers.EasyResponseHelper import EasyResponseHelper
 from Core.Domain.Commons.DependencyContainer import get_dependency
 from fastapi import APIRouter, Header, Query, Body

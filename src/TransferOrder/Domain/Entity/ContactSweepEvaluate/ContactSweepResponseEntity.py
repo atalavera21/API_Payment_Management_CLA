@@ -27,3 +27,11 @@ class EvaluateContactSweepResponse(BaseModel):
 class ContactSweepResponseEntity(BaseModel):
     EvaluateContactSweepResponse: Optional[EvaluateContactSweepResponse] | None
     errors: Optional[List[FieldErrorEntity]] | None
+    
+    def dict(self, *args, **kwargs):
+        original_dict = super().dict(*args, **kwargs)
+        if self.EvaluateContactSweepResponse is not None:
+            original_dict.pop('errors', None)
+        if self.errors is not None:
+            original_dict.pop('EvaluateContactSweepResponse', None)
+        return original_dict
