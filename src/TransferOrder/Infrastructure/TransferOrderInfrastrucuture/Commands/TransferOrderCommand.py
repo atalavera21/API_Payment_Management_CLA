@@ -20,6 +20,8 @@ from TransferOrder.Domain.Enums.TipoCuentaEnum import TipoCuenta
 from TransferOrder.Domain.Enums.ModalidadConsultaCCIEnum import ModalidadConsultaCCIEnum
 from TransferOrder.Application.Helpers.CreateOrdenHelper import CreateOrdenHelper
 
+from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetailsEntity import ConceptDetailsEntity
+
 from typing import Optional
 
 import json
@@ -177,7 +179,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         debtor_full_nombre = f"{datos_debtor['cApellPaterno']} {datos_debtor['cApellMaterno']} {validarSegundoNombreExiste(datos_debtor['cPrimerNombre'], datos_debtor['cSegundoNombre'])}"
         contexto_transf = os.environ.get("URI_TRANSF_CONSULTA", "").strip('/')
 
-        tipo_persona = "N" if request_data.personTypeIdentifier == 1 else "J"
+        tipo_persona = "N" if request_data.personTypeIdentifier == 1 else "J" # REFACTOR SOLO 1 O 2
         
         numero_celular_creditor = ""
         numero_CCI_creditor = ""
@@ -324,14 +326,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
 
     async def create_transfer_order(self, channelIdentification:Optional[str] = None, messageIdentification: Optional[str] = None, request:Optional[CreateTransferOrderRequest] = None) -> CreateTransferOrderResponse:
 
-        return CreateTransferOrderResponse(
-                CreateExternalTransfersResponse=None,
-                errors=[FieldErrorEntity(
-                    status_code="400",
-                    message=f"test"
-                )]
-            )
-
         datos_vacios = request.validate_empty_fields()
         
         if datos_vacios:
@@ -358,7 +352,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             raise Exception(f"Error al consultar datos de consulta de transferencia :: {str(ex)}")
         
         if not self.__common_helper.ValidateDebtorCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification):
-            raise Exception(f"El numero de CCI del cliente originante no le pertenece :: {str(ex)}")
+            raise Exception(f"Numero de CCI no es valido para el cliente")
         
         debtor_account = self.__common_helper.GetAccountByCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification)
         
@@ -366,8 +360,10 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         uri_comisiones_calculo = os.environ.get("URI_COMISIONES_CCE_CALCULAR", "").strip('/')
         
         id_cuenta_debtor = debtor_account.CCIIdentification[6:-2].lstrip('0')
-        codigo_entidad_destino = debtor_account.CCIIdentification[:3]
-        agencia_apertura_entidad_destino = debtor_account.CCIIdentification[3:6]
+        
+        creditor_cci = json_consulta_transf_response["Creditor"]["Account"]["CCIIdentification"]
+        creditor_entidad_destino = creditor_cci[:3]
+        creditor_agencia_apertura = creditor_cci[3:6]
         
         if consulta_transf_to_json_request["RetrieveExternalTransfers"]["Debtor"]["PersonIdentification"]["PersonType"] == "N":
             tipo_persona_tipo = "NATURAL"
@@ -376,21 +372,20 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             tipo_persona_tipo = "JURIDICA"
             tipo_persona_id = 2
         
-        if request_data.CurrencyInternalIdentifier == 1:
-            moneda_data = CurrencyEntity(
-                CurrencyInternalIdentifier="1",
-                CurrencyCodeIdentifier="604",
-                CurrencyCode="PEN",
-                CurrencyName="SOLES"
+        channel_data = self.__common_helper.GetChannelNameById(channelIdentification)
+        
+        if channelIdentification is None:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Canal no valido"
+                )]
             )
-        elif request_data.CurrencyInternalIdentifier == 2:
-            moneda_data = CurrencyEntity(
-                CurrencyInternalIdentifier="2",
-                CurrencyCodeIdentifier="840",
-                CurrencyCode="USD",
-                CurrencyName="DÓLARES"
-            )
-        else:
+        
+        moneda_data = self.__common_helper.GetCurrencyDetailsById(request_data.CurrencyInternalIdentifier)
+        
+        if moneda_data is None:
             return CreateTransferOrderResponse(
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
@@ -424,16 +419,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     }
                 },
                 "Location": {
-                    "LocationCode": None # De donde obtener
+                    "LocationCode": None 
                 },
                 "Transaction": {
-                    "TransactionTypeIdentifier": 210, #modificar capa sistema RETIRO DE TRANSFERENCIA INTERBANCARIA CCE se esta usando id pero puede cambiar en prod, mandar en duro en sistema
+                    "TransactionTypeIdentifier": None, 
                     "Amount": {
                         "Value": request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value
                     },
                     "Channel": {
-                        "ChannelReference": channelIdentification,
-                        "ChannelDescription": ""
+                        "ChannelReference": int(channel_data.value),
+                        "ChannelDescription": str(channel_data.name)
                     },
                     "CurrencyDetails": {
                         "CurrencyInternalIdentifier": moneda_data.CurrencyInternalIdentifier,
@@ -447,16 +442,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         "Identifier": debtor_account.ProductIdentification # consulta cuenta sistema
                     },
                     "Channel": {
-                        "ChannelReference": 1, # canal de apertura 
-                        "ChannelDescription": "VENTANILLA"
+                        "ChannelReference": None,
+                        "ChannelDescription": None
                     }
                 },
                 "CreditorAgent": {
                     "Location": {
-                        "LocationCode": agencia_apertura_entidad_destino
+                        "LocationCode": creditor_agencia_apertura
                     },
                     "FinancialInstitution": {
-                        "Identification": f"0{codigo_entidad_destino}"
+                        "Identification": f"0{creditor_entidad_destino}"
                     }
                 },
                 "IdentificationOrContactInformation": {
@@ -464,14 +459,26 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 }
             }
         }
-        
+
         try:
-            
             full_uri_comision = f"{self.__base_uri_transf}/{uri_comisiones_cce_contexto}/{uri_comisiones_calculo}"
-            self.__builder_api_client.http(full_uri_comision)
+            comision_data: HttpResponseEntity = await self.__builder_api_client.http(full_uri_comision
+                                                                               ).headers({
+                                                                                   "channelIdentification": channelIdentification,
+                                                                                   "messageIdentification": messageIdentification
+                                                                               }).post(body=comision_request)
             
         except Exception as ex:
             raise Exception(f"Error al consultar datos de comisiones :: {str(ex)}")
+
+        if "errors" in comision_data.Content:
+            error_list = comision_data.Content["errors"]
+            field_error_entities = [FieldErrorEntity(**error) for error in error_list]            
+            return CreateTransferOrderResponse(CreateExternalTransfersResponse=None,errors=field_error_entities)
+
+        concept_details:ConceptDetailsEntity = self.__common_helper.GetCreditorEntityCommissions(comision_data.Content["ExecuteExternalTransfersResponse"]["ConceptDetails"]).model_dump(exclude_none=True)
+        
+        plaza_definition = self.__common_helper.ConvertNameToCode(concept_details.cce_commission)
         
         flag_mismo_cliente = json_consulta_transf_response["Transaction"]["SameCustomerFlag"]
         
@@ -480,22 +487,22 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         create_transfer_order_request = {
             "CreateExternalTransfers": {
                 "Transaction": {
-                    "MessageTypeId": "0200", # estatico
-                    "TransactionReference": None, # Opcional
+                    "MessageTypeId": "0200", 
+                    "TransactionReference": None,
                     "ReferenceTransactionId": json_consulta_transf_response["Transaction"]["InstructionIdentification"],
-                    "Type": "320", # ESTATICO
-                    "ApplicationCriteria": "M", # servicio comisiones plaza / interplaza
-                    "SameCustomerFlag": flag_mismo_cliente, # indicador mismo cliente
-                    "PurposeCode": "OTHR", # Concepto otro es correcto, estatico
-                    "UnstructuredInformation": None, # Opcional
+                    "Type": "320", 
+                    "ApplicationCriteria": plaza_definition,
+                    "SameCustomerFlag": flag_mismo_cliente,
+                    "PurposeCode": "OTHR", 
+                    "UnstructuredInformation": None,
                     "GrossSalary": {
                         "Amount": {
-                            "Value": None # Opcional
+                            "Value": None 
                         }
                     },
-                    "SalaryPaymentIndicator": None, # Opcional
-                    "MonthOfThePayment": None, # Opcional
-                    "YearOfThePayment": None # Opcional
+                    "SalaryPaymentIndicator": None,
+                    "MonthOfThePayment": None,
+                    "YearOfThePayment": None
                 },
                 "Channel": {
                     "ChannelReference": channelIdentification # 52 intero - 90 ventanilla
@@ -504,12 +511,12 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     {
                         "ConceptTypeIdentifier": 9,
                         "Commission": {
-                        "Amount": {
-                            "Value": 5
-                        }
+                            "Amount": {
+                                "Value": 5
+                            }
                         },
                         "ChargeBearer": {
-                        "BorneByDebtorAgent": False
+                            "BorneByDebtorAgent": False
                         }
                     },
                     {
