@@ -3,8 +3,8 @@ from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest 
 from TransferOrder.Domain.Entity.GetDataTransferEntity import GetDataTransferEntity
 
 from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepRequestEntity import ContactSweepRequestEntity
-# from Core.Domain.Interfaces.ILoggerInfraestructure import ILoggerInfraestructure
-# from Core.Application.Interfaces.ILoggerApplication import ILoggerApplication
+from Core.Domain.Interfaces.ILoggerInfraestructure import ILoggerInfraestructure
+from Core.Application.Interfaces.ILoggerApplication import ILoggerApplication
 from TransferOrder.Application.Adapters.ResponseAdapter import ResponseAdapter
 from Core.Application.Helpers.EasyResponseHelper import EasyResponseHelper
 from Core.Domain.Commons.DependencyContainer import get_dependency
@@ -15,6 +15,7 @@ from fastapi.encoders import jsonable_encoder
 import traceback
 import logging
 from typing import Optional
+import json
 
 EasyResponse = EasyResponseHelper()
 TransferOrderController = APIRouter(tags=["BQ - ExternalTransfers"])
@@ -39,10 +40,6 @@ async def get_data_transf(
 ):   
 
     try:
-        # # Save Data for tracking
-        # tracker:ILoggerApplication = get_dependency(ILoggerApplication)
-        # id_tracker = tracker.open_log("client","get",{})
-
         request_data = GetDataTransferEntity(
             channelIdentification=channelIdentification,
             messageIdentification=messageIdentification,
@@ -55,11 +52,17 @@ async def get_data_transf(
             personTypeIdentifier=personTypeIdentifier
         )
 
+        # Save Data for tracking
+        tracker:ILoggerApplication = get_dependency(ILoggerApplication)
+        id_tracker = await tracker.open_log("/external-transfers/retrieve","post",json.dumps(request_data.model_dump()) if request_data else None)
+
         data:ITransferOrderCaseApplication = get_dependency(ITransferOrderCaseApplication)
         response:ResponseAdapter = await data.get_transfer_order_data(request_data)
+        instructionIdentificationLog = response.data["RetrieveExternalTransfersResponse"]["InstructionIdentification"] if response.data else None
+        await tracker.close_log(id_tracker, json.dumps(response.data if response.data else response.dict()), instructionIdentificationLog)
         return JSONResponse(
             status_code=response.status,
-            content=jsonable_encoder(response.data)
+            content=jsonable_encoder(response.data if response.data else response.dict())
         )
     
     except Exception as ex:
@@ -80,14 +83,15 @@ async def consulta_de_barrido(
     
     try:
         # Save Data for tracking
-        # tracker:ILoggerApplication = get_dependency(ILoggerApplication)
-        # id_tracker = tracker.open_log("register","post",request)
+        tracker:ILoggerApplication = get_dependency(ILoggerApplication)
+        id_tracker = await tracker.open_log("/contact-sweep/evaluate","post",json.dumps(request.model_dump()) if request else None)
 
         data:ITransferOrderCaseApplication = get_dependency(ITransferOrderCaseApplication)
         response:ResponseAdapter = await data.contact_sweep_evaluate(channelIdentification,messageIdentification,request)
+        await tracker.close_log(id_tracker, json.dumps(response.data))
         return JSONResponse(
             status_code=response.status,
-            content=jsonable_encoder(response.data)
+            content=jsonable_encoder(response.data if response.data else response.dict())
         )
     
     except Exception as ex:
@@ -113,10 +117,9 @@ async def register_commissions_cla(
 
         data:ITransferOrderCaseApplication = get_dependency(ITransferOrderCaseApplication)
         response:ResponseAdapter = await data.create_transfer_order(channelIdentification,messageIdentification,request)
-        response_dict=response.dict()
         return JSONResponse(
             status_code=response.status,
-            content=jsonable_encoder(response_dict)
+            content=jsonable_encoder(response.data if response.data else response.dict())
         )
     
     except Exception as ex:

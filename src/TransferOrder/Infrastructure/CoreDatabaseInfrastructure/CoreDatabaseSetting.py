@@ -12,7 +12,7 @@ class CoreDatabaseSetting:
             # cls._instance.client = AsyncIOMotorClient(f"{os.getenv('MONGO_DB_TYPE')}://{os.getenv('MONGO_DB_USER')}:{os.getenv('MONGO_DB_PASSWORD')}@{os.getenv('MONGO_DB_SERVER')}")
             connection_path = "mongodb://10.5.81.16:27017/?directConnection=true&serverSelectionTimeoutMS=2000"
             cls._instance.client = AsyncIOMotorClient(f"{connection_path}")
-            cls._instance.db_name = f"{os.getenv('MONGO_DB_LOGGER')}"
+            cls._instance.db_name = f"{os.getenv('MONGO_DB_TRANSFER')}"
         return cls._instance
 
     @classmethod

@@ -9,3 +9,6 @@ class LoggerEmitterCase(ILoggerApplication):
         
     async def get_log(self, instructionId: str) -> LoggerEmitterEntity | None:
         return await self.__Mongo.get_log(instructionId)
+    
+    async def get_id_log_by_parentId(self, parent_id: str) -> str:
+        return await self.__Mongo.get_id_log_by_parentId(parent_id)

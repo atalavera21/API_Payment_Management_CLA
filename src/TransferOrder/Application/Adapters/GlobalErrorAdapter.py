@@ -1,5 +1,6 @@
 from pydantic import BaseModel
+from typing import Optional
 
 class GlobalErrorAdapter(BaseModel):
-    code:int
-    message:str
+    code:Optional[str]
+    message:Optional[str]

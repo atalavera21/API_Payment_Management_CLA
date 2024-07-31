@@ -27,6 +27,7 @@ class EvaluateContactSweepResponse(BaseModel):
 class ContactSweepResponseEntity(BaseModel):
     EvaluateContactSweepResponse: Optional[EvaluateContactSweepResponse] | None
     errors: Optional[List[FieldErrorEntity]] | None
+    # sys_api_data: 
     
     def dict(self, *args, **kwargs):
         original_dict = super().dict(*args, **kwargs)

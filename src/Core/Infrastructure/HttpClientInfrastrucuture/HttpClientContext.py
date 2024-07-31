@@ -4,7 +4,7 @@ import httpx
 
 class HttpClientContext(IHttpClientInfrastructure):
     def __init__(self):
-        self.__timeout=15
+        self.__timeout=20
 
     async def get_async(self, url:str, params=None, headers=None) -> HttpResponseEntity:   
         async with httpx.AsyncClient(timeout=self.__timeout) as client:            

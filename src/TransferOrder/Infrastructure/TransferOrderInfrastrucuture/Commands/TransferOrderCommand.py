@@ -11,17 +11,16 @@ from TransferOrder.Domain.Entity.GetOrderData.GetOrderDataResponseEntity import 
 from TransferOrder.Domain.Entity.GetDataTransferEntity import GetDataTransferEntity 
 
 from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest import CreateTransferOrderRequest
-from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderResponse import CreateTransferOrderResponse
+from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderResponse import CreateTransferOrderResponse, CreateExternalTransfersResponse, Balance, MoneyTransferInstruction, MoneyTransferTransaction, MoneyTransferInstructionAmount,Commission,CommissionAmount,MoneyTransferTransactionAmount
 
 from TransferOrder.Application.Interfaces.ILoggerApplication import ILoggerApplication
-from TransferOrder.Domain.Entity.CurrencyEntity import CurrencyEntity
 
-from TransferOrder.Domain.Enums.TipoCuentaEnum import TipoCuenta
 from TransferOrder.Domain.Enums.ModalidadConsultaCCIEnum import ModalidadConsultaCCIEnum
 from TransferOrder.Application.Helpers.CreateOrdenHelper import CreateOrdenHelper
 
 from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetailsEntity import ConceptDetailsEntity
 
+from datetime import datetime
 from typing import Optional
 
 import json
@@ -167,13 +166,15 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             
             return f"{primer_nombre} {segundo_nombre}"
         
-        def convertirCanalCLA(channel:str) -> Optional[str]:
-            if channel == '1':
-                return '90'
-            elif channel == '11':
+        def convertirModalidadACanalCLA(modalidad:str) -> Optional[str]:
+            if modalidad == 2:
                 return '52'
+            elif modalidad == 1:
+                return '90'
+            else:
+                raise Exception("Modalidad fuera de rango (1 - 2)")
         
-        canal_operacion = convertirCanalCLA(request_data.channelIdentification)
+        canal_operacion = convertirModalidadACanalCLA(request_data.identificationOrContactInformation)
         
         datos_debtor = consulta_cliente_data.Content["data"]
         debtor_full_nombre = f"{datos_debtor['cApellPaterno']} {datos_debtor['cApellMaterno']} {validarSegundoNombreExiste(datos_debtor['cPrimerNombre'], datos_debtor['cSegundoNombre'])}"
@@ -199,24 +200,24 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "Debtor": {
                     "PersonName": {
-                        "FullName": f"{debtor_full_nombre if debtor_full_nombre is not '' else None}"
+                        "FullName": f"{debtor_full_nombre if debtor_full_nombre != '' else None}"
                     },
                     "PersonIdentification": {
-                        "PersonType": f"{tipo_persona if tipo_persona is not '' else None}",
-                        "TypeOfIdentification": f"{request_data.typeOfIdentification if request_data.typeOfIdentification is not '' else None}",
-                        "IdentityCardNumber": f"{request_data.identityCardNumber if request_data.identityCardNumber is not '' else None}"
+                        "PersonType": f"{tipo_persona if tipo_persona != '' else None}",
+                        "TypeOfIdentification": f"{request_data.typeOfIdentification if request_data.typeOfIdentification != '' else None}",
+                        "IdentityCardNumber": f"{request_data.identityCardNumber if request_data.identityCardNumber != '' else None}"
                     },
                     "Contact": {
                         "PhoneNumber": None,
-                        "MobileNumber": f"{datos_debtor.get('cTelefono') if datos_debtor.get('cTelefono') is not '' else '999999999'}"
+                        "MobileNumber": f"{datos_debtor.get('cTelefono') if datos_debtor.get('cTelefono') != '' else '999999999'}"
                     },
                     "Location": {
-                        "Address": f"{datos_debtor.get('cDireccionDomicilio') if datos_debtor.get('cDireccionDomicilio') is not '' else None}"
+                        "Address": f"{datos_debtor.get('cDireccionDomicilio') if datos_debtor.get('cDireccionDomicilio') != '' else None}"
                     }
                 },
                 "CreditorAgent": {
                     "FinancialInstitution": {
-                        "Identification": f"{request_data.financialInstitutionIdentification if request_data.financialInstitutionIdentification is not None else None}"
+                        "Identification": f"{request_data.financialInstitutionIdentification if request_data.financialInstitutionIdentification != None else None}"
                     }
                 },
                 "Creditor": {
@@ -226,10 +227,10 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     },
                     "Contact": {
                         "PhoneNumber": None,
-                        "MobileNumber": f"{numero_celular_creditor if numero_celular_creditor is not '' else None}"
+                        "MobileNumber": f"{numero_celular_creditor if numero_celular_creditor != '' else None}"
                     },
                     "Account": {
-                        "CCIIdentification": f"{numero_CCI_creditor if numero_CCI_creditor is not '' else None}"
+                        "CCIIdentification": f"{numero_CCI_creditor if numero_CCI_creditor != '' else None}"
                     }
                 },
                 "Transaction": {
@@ -237,10 +238,10 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     "ProxyValue": None,
                     "ProxyType": None,
                     "Channel": {
-                        "ChannelReference": f"{canal_operacion if canal_operacion is not '' else None}"
+                        "ChannelReference": f"{canal_operacion if canal_operacion != '' else None}"
                     },
                     "CurrencyDetails": {
-                        "CurrencyInternalIdentifier": f"{request_data.currencyInternalIdentifier if request_data.currencyInternalIdentifier is not None else None}"
+                        "CurrencyInternalIdentifier": f"{request_data.currencyInternalIdentifier if request_data.currencyInternalIdentifier != None else None}"
                     }
                 }
             }
@@ -262,12 +263,12 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                                     ).post(body=serviceRequest)
         except Exception as ex:
             raise Exception(f"Error al consultar servicio de consulta recurso transferencia :: {str(ex)}")
-        
-        if "errors" in consulta_transf_data.Content:
+
+        if 'errors' in consulta_transf_data.Content:
             error_list = consulta_transf_data.Content["errors"]
             field_error_entities = [FieldErrorEntity(**error) for error in error_list]            
             return GetOrderDataResponseEntity(RetrieveExternalTransfersResponse=None,errors=field_error_entities)
-        
+
         consulta_response = consulta_transf_data.Content["RetrieveExternalTransfersResponse"]
         agencia_creditor = consulta_response["Creditor"]["Account"]["CCIIdentification"][3:6] if consulta_response["Creditor"]["Account"]["CCIIdentification"] is not None else None
         codigo_entidad_destino = consulta_response["Creditor"]["Account"]["CCIIdentification"][:3]
@@ -296,7 +297,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 Identification=codigo_entidad_destino
             )
         )
-        
+
         debtor = Debtor(
             PersonName=PersonName(
                 FullName=debtor_full_nombre
@@ -305,8 +306,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 BankAccount(
                     AccountIdentification=str(item["AccountIdentification"]),
                     AccountType=AccountTypeConsulta(
-                        AccountTypeValue="INDIVIDUAL",
-                        AccountTypeIdentifier=1
+                        AccountTypeValue=item["AccountType"]["AccountTypeValue"],
+                        AccountTypeIdentifier=item["AccountType"]["AccountTypeIdentifier"]
                     ),
                     CCIIdentification=str(item["CCIIdentification"]),
                     ProductIdentification=int(item["ProductIdentification"])
@@ -373,6 +374,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             tipo_persona_id = 2
         
         channel_data = self.__common_helper.GetChannelNameById(channelIdentification)
+        channel_cce_id = self.__common_helper.ConvertIdChannelToCCE(channelIdentification)
         
         if channelIdentification is None:
             return CreateTransferOrderResponse(
@@ -470,25 +472,30 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             
         except Exception as ex:
             raise Exception(f"Error al consultar datos de comisiones :: {str(ex)}")
-
+       
         if "errors" in comision_data.Content:
             error_list = comision_data.Content["errors"]
             field_error_entities = [FieldErrorEntity(**error) for error in error_list]            
             return CreateTransferOrderResponse(CreateExternalTransfersResponse=None,errors=field_error_entities)
 
-        concept_details:ConceptDetailsEntity = self.__common_helper.GetCreditorEntityCommissions(comision_data.Content["ExecuteExternalTransfersResponse"]["ConceptDetails"]).model_dump(exclude_none=True)
-        
+        concept_details:ConceptDetailsEntity = self.__common_helper.GetCreditorEntityCommissions(comision_data.Content["ExecuteExternalTransfersResponse"]["ConceptDetails"])
         plaza_definition = self.__common_helper.ConvertNameToCode(concept_details.cce_commission)
-        
+        concept_details.model_dump(exclude_none=True)
         flag_mismo_cliente = json_consulta_transf_response["Transaction"]["SameCustomerFlag"]
-        
         codigo_entidad_destino = json_consulta_transf_request["CreditorAgent"]["FinancialInstitution"]["Identification"]
+        itf_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)
+        cce_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["CreditorAgent"]["Commission"]["Amount"]["Value"]),2)
+        cla_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["DebtorAgent"]["Commission"]["Amount"]["Value"]),2)
         
+        concept_details_list = self.__common_helper.PopulateCommissionEntity(concept_details,itf_value,cce_commission_value,cla_commission_value)
+
+        valor_comision_cce = next((item['Commission']['Amount']['Value'] for item in concept_details_list if item['ConceptTypeIdentifier'] == 117),None)
+
         create_transfer_order_request = {
             "CreateExternalTransfers": {
                 "Transaction": {
                     "MessageTypeId": "0200", 
-                    "TransactionReference": None,
+                    "TransactionReference": "123123", #VALIDAR
                     "ReferenceTransactionId": json_consulta_transf_response["Transaction"]["InstructionIdentification"],
                     "Type": "320", 
                     "ApplicationCriteria": plaza_definition,
@@ -505,45 +512,11 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     "YearOfThePayment": None
                 },
                 "Channel": {
-                    "ChannelReference": channelIdentification # 52 intero - 90 ventanilla
+                    "ChannelReference": channel_cce_id # 52 intero - 90 ventanilla
                 },
-                "ConceptDetails": [ # datos comisiones
-                    {
-                        "ConceptTypeIdentifier": 9,
-                        "Commission": {
-                            "Amount": {
-                                "Value": 5
-                            }
-                        },
-                        "ChargeBearer": {
-                            "BorneByDebtorAgent": False
-                        }
-                    },
-                    {
-                        "ConceptTypeIdentifier": 2,
-                        "Commission": {
-                        "Amount": {
-                            "Value": 0.10
-                        }
-                        },
-                        "ChargeBearer": {
-                        "BorneByDebtorAgent": False
-                        }
-                    },
-                    {
-                        "ConceptTypeIdentifier": 102,
-                        "Commission": {
-                        "Amount": {
-                            "Value": 30
-                        }
-                        },
-                        "ChargeBearer": {
-                        "BorneByDebtorAgent": True
-                        }
-                    }
-                ],
+                "ConceptDetails": concept_details_list,
                 "Amount": {
-                    "Value": request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value # monto transaccion
+                    "Value": str(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value) # monto transaccion
                 },
                 "CurrencyDetails": { # datos moneda
                     "CurrencyInternalIdentifier": moneda_data.CurrencyInternalIdentifier,
@@ -552,9 +525,9 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     "CurrencyName": moneda_data.CurrencyName
                 },
                 "Commission": { ## comisione CCE
-                    "Code": "0101",
+                    "Code": concept_details.cce_commission.ConceptName.replace(" ",""),
                     "Amount": {
-                        "Value": "80"
+                        "Value": str(valor_comision_cce)
                     }
                 },
                 "CreditorAgent": {
@@ -568,14 +541,14 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         "FullName": json_consulta_transf_response["Creditor"]["PartyIdentification"]["Name"]
                     },
                     "Location": {
-                        "Address": None
+                        "Address": json_consulta_transf_response["Creditor"]["Address"]["AddressLine"] if json_consulta_transf_response["Creditor"]["Address"]["AddressLine"] else "SIN DIRECCION"
                     },
                     "Contact": {
                         "PhoneNumber": None,
-                        "MobileNumber": json_consulta_transf_response["Creditor"]["PhoneAddress"]["MobileNumber"]
+                        "MobileNumber": json_consulta_transf_request["Creditor"]["Contact"]["MobileNumber"]
                     },
                     "Account": {
-                        "CCIIdentification": json_consulta_transf_response["Creditor"]["Account"]["CCIIdentification"]
+                        "CCIIdentification": json_consulta_transf_response["Creditor"]["Account"]["CCIIdentification"] if modalidad.value == 1 else json_consulta_transf_request["Creditor"]["Account"]["CCIIdentification"]
                     }
                 },
                 "DebtorAgent": {
@@ -594,10 +567,10 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     },
                     "Contact": {
                         "PhoneNumber": None,
-                        "MobileNumber": "987654321"
+                        "MobileNumber": json_consulta_transf_request["Debtor"]["Contact"]["MobileNumber"]
                     },
                     "Location": {
-                        "Address": None
+                        "Address": json_consulta_transf_request["Debtor"]["Location"]["Address"] if json_consulta_transf_request["Debtor"]["Location"]["Address"] or not None else None 
                     },
                     "Account": {
                         "CCIIdentification": request_data.Debtor.Account.CCIIdentification #Opcional
@@ -605,6 +578,76 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 }
             }
         }
+        orden_base_uri = os.environ.get("URI_TRANFS_ORDEN", "").strip('/')
+        orden_uri = os.environ.get("URI_TRANFS_ORDEN_CREATE", "").strip('/')
         
+        full_uri = f"{self.__base_uri_transf}/{orden_base_uri}/{orden_uri}"
         
+        try:
+            generar_orden_response: HttpResponseEntity = await self.__builder_api_client.http(full_uri
+                                                                    ).headers({
+                                                                        "channelIdentification": channelIdentification,
+                                                                        "messageIdentification": consulta_transf_data.debtorId
+                                                                    }).post(body=create_transfer_order_request)
+        except Exception as ex:
+            raise Exception(f"Error al crear la orden de transferencia :: {str(ex)}")
+
+        if 'errors' in generar_orden_response.Content:
+            error_list = generar_orden_response.Content["errors"]
+            field_error_entities = [FieldErrorEntity(**error) for error in error_list]            
+            return CreateTransferOrderResponse(CreateExternalTransfersResponse=None,errors=field_error_entities)
         
+        try:
+            order_mongo_id = await self.__mongo_command.get_id_log_by_parentId(consulta_transf_data.idLogger)
+            
+        except Exception as ex:
+            raise Exception(f"Error al consultar base de datos :: {str(ex)}")
+
+        orden_generada_res = generar_orden_response.Content["CreateExternalTransfersResponse"]
+
+        account_balance = [Balance(
+            BalanceType=item["BalanceType"],
+            BalanceAmount=item["BalanceAmount"]                
+        ) for item in orden_generada_res["AccountBalances"]]
+
+        monto_debitado_cliente = request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value + comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]
+
+        money_transf_instruction = MoneyTransferInstruction(
+            MoneyTransferInstructionAmount=MoneyTransferInstructionAmount(
+                Value=monto_debitado_cliente
+            ),
+            Commission=Commission(
+                Amount=CommissionAmount(
+                    Value=round(float(round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]),2) - round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)),2)
+                )
+            ),
+            TransactionTax=comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]
+        )
+        
+        money_transfer_transaction = MoneyTransferTransaction(
+            MoneyTransferTransactionAmount=MoneyTransferTransactionAmount(
+                Value=request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value
+            )
+        )
+
+        response_date = orden_generada_res["Transaction"]["ResponseDate"]
+        response_time = orden_generada_res["Transaction"]["ResponseTime"]
+
+        datetime_str = f"{response_date} {response_time}"
+        datetime_obj = datetime.strptime(datetime_str, "%m/%d/%Y %H:%M")
+
+        formatted_datetime = datetime_obj.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        response_data = CreateExternalTransfersResponse(
+            ResponseCode=orden_generada_res["Transaction"]["ResponseCode"],
+            InstructionIdentification=str(order_mongo_id),
+            TransactionDateTime=formatted_datetime if formatted_datetime is not None else "",
+            AccountBalances=account_balance,
+            MoneyTransferInstruction=money_transf_instruction,
+            MoneyTransferTransaction=money_transfer_transaction
+        )
+        
+        return CreateTransferOrderResponse(
+            CreateExternalTransfersResponse=response_data,
+            errors=None
+        )

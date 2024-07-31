@@ -12,8 +12,8 @@ class LogUsecase(ILoggerApplication):
         # Hacer validaciones AQUI
         return await self.__Mongo.open_log(cApi, cOperation, cJsonRequest)
 
-    async def close_log(self,id:str, cJsonResponse:str) -> None:
-        await self.__Mongo.close_log(id, cJsonResponse)
+    async def close_log(self,id:str, cJsonResponse:str, instructionIdentification:str) -> None:
+        await self.__Mongo.close_log(id, cJsonResponse,instructionIdentification)
 
     async def close_with_error_log(self,id:str, cJsonResponse:str) -> None:
         await self.__Mongo.close_with_error_log(id, cJsonResponse)

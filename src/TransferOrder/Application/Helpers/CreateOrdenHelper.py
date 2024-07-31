@@ -3,17 +3,17 @@ from TransferOrder.Domain.Entity.CreateTransferOrder.BankAccountEntity import Ba
 from TransferOrder.Domain.Entity.CurrencyEntity import CurrencyEntity
 from TransferOrder.Domain.Enums.ChannelEnum import ChannelEnum
 from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetailsEntity import ConceptDetailsEntity, CommissionsDetails
-from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetails import ConceptDetails, ConceptDetail
+from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetails import ConceptDetails, ConceptDetail, CommissionEntity, ChargeBearerEntity, AmmountEntity
 
 class CreateOrdenHelper:
-    
+
     @staticmethod
     def ValidateDebtorCCI(cci_list: List[Dict[str, Any]], debtor_cci: str) -> bool:
         for account in cci_list:
             if account["CCIIdentification"] == debtor_cci:
                 return True
         return False
-    
+
     @staticmethod
     def GetAccountByCCI(cci_list: List[Dict[str, Any]], debtor_cci: str) -> Optional[BankAccountEntity]:
         for account in cci_list:
@@ -29,7 +29,7 @@ class CreateOrdenHelper:
                     ProductIdentification=account["ProductIdentification"]
                 )
         return None
-    
+
     @staticmethod
     def GetCurrencyDetailsById(idCurrency:int) -> Optional[CurrencyEntity]:
         if idCurrency == 1:
@@ -48,7 +48,7 @@ class CreateOrdenHelper:
             )
         else:
             return None
-        
+
     @staticmethod
     def GetChannelNameById(idChannel: str) -> Optional[ChannelEnum]:
         if idChannel == "1":
@@ -57,7 +57,7 @@ class CreateOrdenHelper:
             return ChannelEnum(11)
         else:
             return False
-        
+
     @staticmethod
     def GetCreditorEntityCommissions(commissions: List) -> ConceptDetailsEntity:
         concept_details = ConceptDetailsEntity()
@@ -68,9 +68,8 @@ class CreateOrdenHelper:
                 concept_details.cla_commission = CommissionsDetails(**commission)
             elif commission["ConceptDescription"] == "COMISIÓN POR TRANSFERENCIA CCE BANCO DESTINO":
                 concept_details.cce_commission = CommissionsDetails(**commission)
-                
         return concept_details
-    
+
     @staticmethod
     def ConvertNameToCode(commission_details: CommissionsDetails) -> str:
         if commission_details.TransactionScopeTypeName == "INTERPLAZA":
@@ -79,9 +78,36 @@ class CreateOrdenHelper:
             return "M"
         elif commission_details.TransactionScopeTypeName == "EXCLUSIVA":
             return "E"
-        
-    # @staticmethod
-    # def PopulateCommissionEntity(commissions_concepts: ConceptDetail) -> List[ConceptDetails]:
-        
-    #     for commission_concept in commissions_concepts:
-    #         commission_concept.
+
+    @staticmethod
+    def PopulateCommissionEntity(commissions_concepts: ConceptDetailsEntity, itf_commission:Optional[float], cce_commission:Optional[float], cla_commission: Optional[float]) -> List[any]:
+        lista_conceptos = []
+        for concept in commissions_concepts:
+            key, details = concept
+            if details is not None:
+                detalles_conceptos: CommissionsDetails = details
+                nuevo_concepto = {
+                    "ConceptTypeIdentifier": int(detalles_conceptos.ConceptTypeIdentifier),
+                    "Commission": {
+                        "Amount": {
+                            "Value": (
+                                itf_commission if key == 'itf' else 
+                                cce_commission if key == 'cce_commission' else 
+                                cla_commission
+                            )
+                        }
+                    },
+                    "ChargeBearer": {
+                        "BorneByDebtorAgent": detalles_conceptos.ChargeBearer.BorneByDebtorAgent
+                    }
+                }
+                lista_conceptos.append(nuevo_concepto)
+
+        return lista_conceptos
+
+    @staticmethod
+    def ConvertIdChannelToCCE(channel:str) -> str:
+        if channel == '11':
+            return '52'
+        else:
+            return '90'

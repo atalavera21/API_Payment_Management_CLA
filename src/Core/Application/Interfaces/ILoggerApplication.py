@@ -9,7 +9,7 @@ class ILoggerApplication(ABC):
         pass
 
     @abstractmethod
-    async def close_log(self,id:str, cJsonResponse:str) -> None:
+    async def close_log(self,id:str, cJsonResponse:str, instructionIdentification:str) -> None:
         pass
 
     @abstractmethod

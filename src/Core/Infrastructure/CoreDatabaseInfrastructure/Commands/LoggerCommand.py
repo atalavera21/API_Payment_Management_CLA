@@ -11,7 +11,7 @@ class LoggerCommand (ILoggerInfraestructure):
     
     def __init__(self) -> None:
         db_context = CoreDatabaseSetting.get_instance()
-        self._db = db_context["LoggerCollection"]
+        self.__db = db_context["LoggerCollection"]
     
     async def open_log(self,cApi:str, cOperation:str, cJsonRequest:str) -> str:
         guardarMongo = await self.__db.insert_one(LoggerCollection (            
@@ -19,14 +19,14 @@ class LoggerCommand (ILoggerInfraestructure):
             cOperation= cOperation,
             dFechaRequest = datetime.now(),
             cJsonRequest = cJsonRequest
-        ).dict())
-
+        ).model_dump())
+        
         return f"{guardarMongo.inserted_id}"
 
-    async def close_log(self,id:str, cJsonResponse:str) -> None:
+    async def close_log(self,id:str, cJsonResponse:str, instructionId:str) -> None:
         await self.__db.update_one(
             {"_id": ObjectId(id)},
-            {"$set": {"dFechaResponse": datetime.now(), "cJsonResponse": cJsonResponse, "lIsSuccess": True}}
+            {"$set": {"dFechaResponse": datetime.now(), "cJsonResponse": cJsonResponse, "lIsSuccess": True, "instructionId": instructionId}}
         )
 
     async def close_with_error_log(self,id:str, cError:str) -> None:

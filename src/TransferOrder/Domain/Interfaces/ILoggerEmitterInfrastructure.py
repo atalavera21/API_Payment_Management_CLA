@@ -5,3 +5,6 @@ class ILoggerEmitterInfrastructure(ABC):
     @abstractmethod
     async def get_log(self, instructionId:str) -> LoggerEmitterEntity | None:
         pass
+    @abstractmethod
+    async def get_id_log_by_parentId(self, parent_id:str) -> str:
+        pass

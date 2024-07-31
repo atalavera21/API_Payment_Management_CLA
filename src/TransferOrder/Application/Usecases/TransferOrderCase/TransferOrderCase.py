@@ -61,7 +61,7 @@ class TransferOrderCase(ITransferOrderCaseApplication):
             raise Exception(f"Error general interno {str(ex)}")
 
         if result.CreateExternalTransfersResponse is not None:
-            return self.__easy_response.EasySuccessRespond(result.CreateExternalTransfersResponse)
+            return self.__easy_response.EasySuccessRespond(result.dict())
 
         if result.errors is not None:
             errors = [GlobalErrorAdapter(code=error.status_code, message=error.message) for error in result.errors]
