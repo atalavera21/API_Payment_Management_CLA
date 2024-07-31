@@ -102,7 +102,7 @@ async def consulta_de_barrido(
             content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Ocurrió el siguiente error: "+ str(ex)))
         )
         
-@TransferOrderController.post("/transfer-external/create",response_model=ResponseAdapter)
+@TransferOrderController.post("/external-transfers/create",response_model=ResponseAdapter)
 
 async def register_commissions_cla(
     request: Optional[CreateTransferOrderRequest] = None, 

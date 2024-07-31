@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import Optional
 
 from Core.Domain.Entities.CoreLoggerEntity import CoreLoggerEntity
 
@@ -9,7 +10,7 @@ class ILoggerInfraestructure(ABC):
         pass
 
     @abstractmethod
-    async def close_log(self,id:str, cJsonResponse:str, instructionIdentification:str) -> None:
+    async def close_log(self,id:str, cJsonResponse:str, instructionIdentification:Optional[str] = None) -> None:
         pass
 
     @abstractmethod

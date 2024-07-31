@@ -5,6 +5,7 @@ from Core.Infrastructure.CoreDatabaseInfrastructure.Collections.LoggerCollection
 from Core.Infrastructure.CoreDatabaseInfrastructure.CoreDatabaseSetting import CoreDatabaseSetting
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorCollection
+from typing import Optional
 
 class LoggerCommand (ILoggerInfraestructure):
     __db:AsyncIOMotorCollection
@@ -23,7 +24,7 @@ class LoggerCommand (ILoggerInfraestructure):
         
         return f"{guardarMongo.inserted_id}"
 
-    async def close_log(self,id:str, cJsonResponse:str, instructionId:str) -> None:
+    async def close_log(self,id:str, cJsonResponse:str, instructionId:Optional[str] = None) -> None:
         await self.__db.update_one(
             {"_id": ObjectId(id)},
             {"$set": {"dFechaResponse": datetime.now(), "cJsonResponse": cJsonResponse, "lIsSuccess": True, "instructionId": instructionId}}
