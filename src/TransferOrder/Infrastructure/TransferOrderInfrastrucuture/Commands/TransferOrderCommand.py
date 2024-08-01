@@ -1,6 +1,7 @@
 from Core.Application.Interfaces.IHttpClientApplication import IHttpClientApplication
 from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
+from Core.Application.Interfaces.ILoggerApplication import ILoggerApplication as IMainLoggerApplication
 
 from TransferOrder.Domain.Interfaces.ITransferOrderInfrastructure import ITransferOrderInfrastructure
 from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepRequestEntity import ContactSweepRequestEntity
@@ -31,6 +32,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
     def __init__(self) -> None:
         self.__builder_api_client:IHttpClientApplication = get_dependency(IHttpClientApplication)
         self.__mongo_command: ILoggerApplication = get_dependency(ILoggerApplication)
+        self.__mongo_main_logger: IMainLoggerApplication = get_dependency(IMainLoggerApplication)
         self.logger = logging.getLogger(__name__)
         self.__base_uri_consulta = os.environ.get("URI_BASE", "").rstrip('/')
         self.__base_uri_transf = os.environ.get("URI_BASE_TRANSF", "").rstrip('/')
@@ -172,7 +174,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             elif modalidad == 1:
                 return '90'
             else:
-                raise Exception("Modalidad fuera de rango (1 - 2)")
+                raise Exception("La modalidad debe ser CCI(1) o Interoperabilidad(2)")
         
         canal_operacion = convertirModalidadACanalCLA(request_data.identificationOrContactInformation)
         
@@ -250,20 +252,26 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         consulta_endpoint = os.environ.get("URI_TRANSF_CONSULTA_RETRIEVE", "").strip('/')
         consulta_transf_full_uri = f"{self.__base_uri_transf}/{contexto_transf}/{consulta_endpoint}"
 
+        print("--------------------------------------")
+        print(serviceRequest)
+        print("--------------------------------------")
+        
         try:
             
             headers = {}
             if request_data.channelIdentification is not None:
                 headers["channelIdentification"] = request_data.channelIdentification
             if request_data.messageIdentification is not None:
-                headers["messageIdentification"] = request_data.messageIdentification
+                headers["messageIdentification"] = request_data.cceTrace
         
             consulta_transf_data: HttpResponseEntity = await self.__builder_api_client.http(consulta_transf_full_uri
                                                                                     ).headers(headers
                                                                                     ).post(body=serviceRequest)
         except Exception as ex:
             raise Exception(f"Error al consultar servicio de consulta recurso transferencia :: {str(ex)}")
-
+        print("--------------------------------------")
+        print(consulta_transf_data.Content)
+        print("--------------------------------------")
         if 'errors' in consulta_transf_data.Content:
             error_list = consulta_transf_data.Content["errors"]
             field_error_entities = [FieldErrorEntity(**error) for error in error_list]            
@@ -341,6 +349,18 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         request_data = request.CreateExternalTransfers
         
         try:
+            consulta_request_data = await self.__mongo_main_logger.get_log_by_instructionId(str(messageIdentification))
+            
+        except Exception as ex:
+            raise Exception(f"Error al consultar trace de operacion consulta :: {str(ex)}")
+        
+        json_consulta_request = json.loads(consulta_request_data["cJsonRequest"])
+        
+        print("-------------------------------------------")
+        print(json_consulta_request["cceTrace"])
+        print("-------------------------------------------")
+        
+        try:
             consulta_transf_data = await self.__mongo_command.get_log(messageIdentification)
             
             consulta_transf_to_json_request = json.loads(consulta_transf_data.cJsonRequest)
@@ -353,7 +373,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             raise Exception(f"Error al consultar datos de consulta de transferencia :: {str(ex)}")
         
         if not self.__common_helper.ValidateDebtorCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification):
-            raise Exception(f"Numero de CCI no es valido para el cliente")
+            raise Exception(f"Numero de CCI no es no corresponde al cliente originante")
         
         debtor_account = self.__common_helper.GetAccountByCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification)
         
@@ -548,7 +568,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         "MobileNumber": json_consulta_transf_request["Creditor"]["Contact"]["MobileNumber"]
                     },
                     "Account": {
-                        "CCIIdentification": json_consulta_transf_response["Creditor"]["Account"]["CCIIdentification"] if modalidad.value == 1 else json_consulta_transf_request["Creditor"]["Account"]["CCIIdentification"]
+                        "CCIIdentification": json_consulta_transf_request["Creditor"]["Account"]["CCIIdentification"]
                     }
                 },
                 "DebtorAgent": {
@@ -587,7 +607,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             generar_orden_response: HttpResponseEntity = await self.__builder_api_client.http(full_uri
                                                                     ).headers({
                                                                         "channelIdentification": channelIdentification,
-                                                                        "messageIdentification": consulta_transf_data.debtorId
+                                                                        "messageIdentification": json_consulta_request["cceTrace"]
                                                                     }).post(body=create_transfer_order_request)
         except Exception as ex:
             raise Exception(f"Error al crear la orden de transferencia :: {str(ex)}")
@@ -607,7 +627,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
 
         account_balance = [Balance(
             BalanceType=item["BalanceType"],
-            BalanceAmount=item["BalanceAmount"]                
+            BalanceAmount=item["BalanceAmount"]
         ) for item in orden_generada_res["AccountBalances"]]
 
         monto_debitado_cliente = request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value + comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]

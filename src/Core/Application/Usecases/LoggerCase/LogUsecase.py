@@ -20,3 +20,6 @@ class LogUsecase(ILoggerApplication):
     
     async def get_log(self,id:str) -> CoreLoggerEntity | None:
         return await self.__Mongo.get_log(id)
+    
+    async def get_log_by_instructionId(self, id: str) -> Optional[str]:
+        return await self.__Mongo.get_log_by_instructionId(id)

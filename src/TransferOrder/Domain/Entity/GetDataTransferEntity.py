@@ -4,6 +4,7 @@ from pydantic import BaseModel
 class GetDataTransferEntity(BaseModel):
     channelIdentification: Optional[str] = None
     messageIdentification: Optional[str] = None
+    cceTrace: Optional[str] = None
     typeOfIdentification: Optional[int] = None
     identityCardNumber: Optional[str] = None
     identificationOrContactInformation: Optional[int] = None

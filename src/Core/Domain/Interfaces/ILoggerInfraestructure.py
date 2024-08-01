@@ -20,3 +20,7 @@ class ILoggerInfraestructure(ABC):
     @abstractmethod
     async def get_log(self,id:str) -> CoreLoggerEntity | None:
         pass
+    
+    @abstractmethod
+    async def get_log_by_instructionId(self, id:str) -> Optional[str]:
+        pass

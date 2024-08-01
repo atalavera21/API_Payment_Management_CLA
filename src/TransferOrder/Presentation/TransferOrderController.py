@@ -42,7 +42,8 @@ async def get_data_transf(
     try:
         request_data = GetDataTransferEntity(
             channelIdentification=channelIdentification,
-            messageIdentification=messageIdentification,
+            messageIdentification=messageIdentification[:-6],
+            cceTrace=messageIdentification[-6:],
             typeOfIdentification=typeOfIdentification,
             identityCardNumber=identityCardNumber,
             identificationOrContactInformation=identificationOrContactInformation,
@@ -112,8 +113,8 @@ async def register_commissions_cla(
     
     try:
         # Save Data for tracking
-        # tracker:ILoggerApplication = get_dependency(ILoggerApplication)
-        # id_tracker = tracker.open_log("register","post",request)
+        tracker:ILoggerApplication = get_dependency(ILoggerApplication)
+        id_tracker = await tracker.open_log("/external-transfers/create","post",json.dumps(request.model_dump()) if request else None)
 
         data:ITransferOrderCaseApplication = get_dependency(ITransferOrderCaseApplication)
         response:ResponseAdapter = await data.create_transfer_order(channelIdentification,messageIdentification,request)

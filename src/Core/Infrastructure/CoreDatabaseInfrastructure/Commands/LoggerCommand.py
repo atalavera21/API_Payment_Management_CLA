@@ -56,3 +56,11 @@ class LoggerCommand (ILoggerInfraestructure):
             cJsonResponse=data["cJsonResponse"],
             lIsSuccess=data["lIsSuccess"]
         )
+        
+    async def get_log_by_instructionId(self, id: str) -> Optional[str]:
+        data = await self.__db.find_one({"instructionId": id})
+        
+        if data == None:
+            return None
+        
+        return data
