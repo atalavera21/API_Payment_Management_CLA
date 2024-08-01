@@ -71,7 +71,7 @@ class CreateOrdenHelper:
         return concept_details
 
     @staticmethod
-    def ConvertNameToCode(commission_details: CommissionsDetails) -> str:
+    def ConvertNameToCode(commission_details: CommissionsDetails) -> Optional[str]:
         if commission_details.TransactionScopeTypeName == "INTERPLAZA":
             return "O"
         elif commission_details.TransactionScopeTypeName == "PLAZA":
@@ -111,3 +111,12 @@ class CreateOrdenHelper:
             return '52'
         else:
             return '90'
+        
+    @staticmethod
+    def ConvertModalityToCCEChannel(modality:int) -> Optional[str]:
+        if modality == 1:
+            return '90'
+        elif modality == 2:
+            return '52'
+        else:
+            return None

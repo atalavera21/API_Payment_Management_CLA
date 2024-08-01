@@ -251,10 +251,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
 
         consulta_endpoint = os.environ.get("URI_TRANSF_CONSULTA_RETRIEVE", "").strip('/')
         consulta_transf_full_uri = f"{self.__base_uri_transf}/{contexto_transf}/{consulta_endpoint}"
-
-        print("--------------------------------------")
-        print(serviceRequest)
-        print("--------------------------------------")
         
         try:
             
@@ -269,9 +265,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                                     ).post(body=serviceRequest)
         except Exception as ex:
             raise Exception(f"Error al consultar servicio de consulta recurso transferencia :: {str(ex)}")
-        print("--------------------------------------")
-        print(consulta_transf_data.Content)
-        print("--------------------------------------")
+        
         if 'errors' in consulta_transf_data.Content:
             error_list = consulta_transf_data.Content["errors"]
             field_error_entities = [FieldErrorEntity(**error) for error in error_list]            
@@ -356,10 +350,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         
         json_consulta_request = json.loads(consulta_request_data["cJsonRequest"])
         
-        print("-------------------------------------------")
-        print(json_consulta_request["cceTrace"])
-        print("-------------------------------------------")
-        
         try:
             consulta_transf_data = await self.__mongo_command.get_log(messageIdentification)
             
@@ -393,15 +383,25 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             tipo_persona_tipo = "JURIDICA"
             tipo_persona_id = 2
         
-        channel_data = self.__common_helper.GetChannelNameById(channelIdentification)
-        channel_cce_id = self.__common_helper.ConvertIdChannelToCCE(channelIdentification)
-        
         if channelIdentification is None:
             return CreateTransferOrderResponse(
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
                     message=f"Canal no valido"
+                )]
+            )
+
+        channel_data = self.__common_helper.GetChannelNameById(channelIdentification)
+        
+        cce_channel = self.__common_helper.ConvertModalityToCCEChannel(json_consulta_request["identificationOrContactInformation"])
+        
+        if cce_channel == None:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Modalidad no permitida"
                 )]
             )
         
@@ -415,11 +415,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     message=f"Identificador de moneda fuera de rango"
                 )]
             )
-        
-        if consulta_transf_to_json_request["RetrieveExternalTransfers"]["Transaction"]["Channel"]["ChannelReference"] == "52":
-            modalidad = ModalidadConsultaCCIEnum(2)
-        else:
-            modalidad = ModalidadConsultaCCIEnum(1)
         
         comision_request = {
             "ExecuteExternalTransfers": {
@@ -477,7 +472,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     }
                 },
                 "IdentificationOrContactInformation": {
-                    "Identification": modalidad.value
+                    "Identification": json_consulta_request["identificationOrContactInformation"]
                 }
             }
         }
@@ -532,7 +527,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     "YearOfThePayment": None
                 },
                 "Channel": {
-                    "ChannelReference": channel_cce_id # 52 intero - 90 ventanilla
+                    "ChannelReference": cce_channel # 52 intero - 90 ventanilla
                 },
                 "ConceptDetails": concept_details_list,
                 "Amount": {
@@ -561,7 +556,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         "FullName": json_consulta_transf_response["Creditor"]["PartyIdentification"]["Name"]
                     },
                     "Location": {
-                        "Address": json_consulta_transf_response["Creditor"]["Address"]["AddressLine"] if json_consulta_transf_response["Creditor"]["Address"]["AddressLine"] else "SIN DIRECCION"
+                        "Address": json_consulta_transf_response["Creditor"]["Address"]["AddressLine"]
                     },
                     "Contact": {
                         "PhoneNumber": None,
@@ -630,7 +625,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             BalanceAmount=item["BalanceAmount"]
         ) for item in orden_generada_res["AccountBalances"]]
 
-        monto_debitado_cliente = request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value + comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]
+        monto_debitado_cliente = itf_value + request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value + comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]
 
         money_transf_instruction = MoneyTransferInstruction(
             MoneyTransferInstructionAmount=MoneyTransferInstructionAmount(
@@ -638,10 +633,10 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             ),
             Commission=Commission(
                 Amount=CommissionAmount(
-                    Value=round(float(round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]),2) - round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)),2)
+                    Value=round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]),2)
                 )
             ),
-            TransactionTax=comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]
+            TransactionTax=itf_value
         )
         
         money_transfer_transaction = MoneyTransferTransaction(
@@ -657,7 +652,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         datetime_obj = datetime.strptime(datetime_str, "%m/%d/%Y %H:%M")
 
         formatted_datetime = datetime_obj.strftime("%Y-%m-%dT%H:%M:%SZ")
-
         response_data = CreateExternalTransfersResponse(
             ResponseCode=orden_generada_res["Transaction"]["ResponseCode"],
             InstructionIdentification=str(order_mongo_id),
