@@ -16,7 +16,7 @@ class ExecuteFinancialInstitutionEntity(BaseModel):
     Name: str
 
 class ChargeBearerEntity(BaseModel):
-    BorneByCreditor: bool
+    BorneByDebtorAgent: bool
 
 class ConceptDetailEntity(BaseModel):
     TransactionScopeTypeName: Optional[str]

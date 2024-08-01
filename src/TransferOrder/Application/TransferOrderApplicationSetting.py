@@ -1,7 +1,11 @@
 from TransferOrder.Domain.Interfaces.ITransferOrderInfrastructure import ITransferOrderInfrastructure
 from TransferOrder.Infrastructure.TransferOrderInfrastrucuture.Commands.TransferOrderCommand import TransferOrderCommand
 from TransferOrder.Application.Interfaces.ITransferOrderCaseApplication import ITransferOrderCaseApplication
-from TransferOrder.Application.Usecases.PaymentToInformationAssociationCase.TransferOrderCase import TransferOrderCase
+from TransferOrder.Application.Usecases.TransferOrderCase.TransferOrderCase import TransferOrderCase
+from TransferOrder.Infrastructure.CoreDatabaseInfrastructure.Commands.LoggerEmitterCommand import LoggerEmitterCommand
+from TransferOrder.Application.Usecases.TransferOrderCase.LoggerEmitterCase import LoggerEmitterCase
+from TransferOrder.Application.Interfaces.ILoggerApplication import ILoggerApplication
+from TransferOrder.Domain.Interfaces.ILoggerEmitterInfrastructure import ILoggerEmitterInfrastructure
 
 from Core.Domain.Commons.DependencyContainer import register_dependency
 # ********************************************************************************************************          
@@ -23,3 +27,7 @@ class TransferOrderApplicationSetting:
 
         # Application
         register_dependency(ITransferOrderCaseApplication, TransferOrderCase)
+        
+        # Logger
+        register_dependency(ILoggerEmitterInfrastructure, LoggerEmitterCommand)
+        register_dependency(ILoggerApplication, LoggerEmitterCase)
