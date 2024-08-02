@@ -494,6 +494,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             return CreateTransferOrderResponse(CreateExternalTransfersResponse=None,errors=field_error_entities)
 
         concept_details:ConceptDetailsEntity = self.__common_helper.GetCreditorEntityCommissions(comision_data.Content["ExecuteExternalTransfersResponse"]["ConceptDetails"])
+        
+        if concept_details.cce_commission == None:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Tarifa de CCE no encontrada"
+                )]
+            )
+        
         plaza_definition = self.__common_helper.ConvertNameToCode(concept_details.cce_commission)
         concept_details.model_dump(exclude_none=True)
         flag_mismo_cliente = json_consulta_transf_response["Transaction"]["SameCustomerFlag"]
@@ -620,9 +630,9 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
 
         orden_generada_res = generar_orden_response.Content["CreateExternalTransfersResponse"]
 
-        account_balance = [Balance(
-            BalanceType=item["BalanceType"],
-            BalanceAmount=item["BalanceAmount"]
+        account_balance = [Balance( # capa de sistema regresando datos en otro orden
+            BalanceType=item["BalanceAmount"],
+            BalanceAmount=item["BalanceType"]
         ) for item in orden_generada_res["AccountBalances"]]
 
         monto_debitado_cliente = itf_value + request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value + comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]

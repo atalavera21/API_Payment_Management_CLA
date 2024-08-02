@@ -118,6 +118,7 @@ async def register_commissions_cla(
 
         data:ITransferOrderCaseApplication = get_dependency(ITransferOrderCaseApplication)
         response:ResponseAdapter = await data.create_transfer_order(channelIdentification,messageIdentification,request)
+        await tracker.close_log(id_tracker, json.dumps(response.data))
         return JSONResponse(
             status_code=response.status,
             content=jsonable_encoder(response.data if response.data else response.dict())
