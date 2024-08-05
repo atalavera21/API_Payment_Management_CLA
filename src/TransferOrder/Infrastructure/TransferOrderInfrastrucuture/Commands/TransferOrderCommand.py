@@ -523,23 +523,23 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         cla_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["DebtorAgent"]["Commission"]["Amount"]["Value"]),2)
         monto_total_debitado_cliente = round(float(itf_value + round(float(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value),2) + accrued_fee_amount),2)
     
-        # if monto_total_debitado_cliente != request_data.Transaction.Amount.Value:
-        #     return CreateTransferOrderResponse(
-        #         CreateExternalTransfersResponse=None,
-        #         errors=[FieldErrorEntity(
-        #             status_code="400",
-        #             message=f"El monto total a transferir es incorrecto"
-        #         )]
-        #     )
+        if monto_total_debitado_cliente != request_data.Transaction.Amount.Value:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"El monto total a transferir es incorrecto"
+                )]
+            )
         
-        # if accrued_fee_amount + itf_value != request_data.Transaction.Commission.Amount.Value:
-        #     return CreateTransferOrderResponse(
-        #         CreateExternalTransfersResponse=None,
-        #         errors=[FieldErrorEntity(
-        #             status_code="400",
-        #             message=f"El monto de la comision es incorrecto"
-        #         )]
-        #     )
+        if accrued_fee_amount + itf_value != request_data.Transaction.Commission.Amount.Value:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"El monto de la comision es incorrecto"
+                )]
+            )
             
         concept_details_list = self.__common_helper.PopulateCommissionEntity(concept_details,itf_value,cce_commission_value,cla_commission_value)
 
