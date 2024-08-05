@@ -518,11 +518,15 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         flag_mismo_cliente = json_consulta_transf_response["Transaction"]["SameCustomerFlag"]
         codigo_entidad_destino = json_consulta_transf_request["CreditorAgent"]["FinancialInstitution"]["Identification"]
         accrued_fee_amount = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]),2)
-        itf_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)
         cce_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["CreditorAgent"]["Commission"]["Amount"]["Value"]),2)
         cla_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["DebtorAgent"]["Commission"]["Amount"]["Value"]),2)
-        monto_total_debitado_cliente = round(float(itf_value + round(float(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value),2) + accrued_fee_amount),2)
+        itf_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)
     
+        if moneda_data.CurrencyInternalIdentifier == "2":
+            if flag_mismo_cliente == "M" or request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value < 1000:
+                itf_value = 0.00
+            
+        monto_total_debitado_cliente = round(float(itf_value + round(float(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value),2) + accrued_fee_amount),2)
         if monto_total_debitado_cliente != request_data.Transaction.Amount.Value:
             return CreateTransferOrderResponse(
                 CreateExternalTransfersResponse=None,
