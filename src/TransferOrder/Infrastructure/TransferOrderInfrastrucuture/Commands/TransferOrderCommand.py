@@ -551,7 +551,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             "CreateExternalTransfers": {
                 "Transaction": {
                     "MessageTypeId": "0200", 
-                    "TransactionReference": trace_encoded, # PIDE QUE SEA UNICAMENTE NUMERICA
+                    "TransactionReference": "123123", # PIDE QUE SEA UNICAMENTE NUMERICA
                     "ReferenceTransactionId": json_consulta_transf_response["Transaction"]["InstructionIdentification"],
                     "Type": "320", 
                     "ApplicationCriteria": plaza_definition,
