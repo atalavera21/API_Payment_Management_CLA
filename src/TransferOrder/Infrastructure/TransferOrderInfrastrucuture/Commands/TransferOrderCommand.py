@@ -521,8 +521,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         itf_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)
         cce_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["CreditorAgent"]["Commission"]["Amount"]["Value"]),2)
         cla_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["DebtorAgent"]["Commission"]["Amount"]["Value"]),2)
-        monto_total_debitado_cliente = itf_value + request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value + accrued_fee_amount
-        
+        monto_total_debitado_cliente = round(float(itf_value + round(float(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value),2) + accrued_fee_amount),2)
+     
         if monto_total_debitado_cliente != request_data.Transaction.Amount.Value:
             return CreateTransferOrderResponse(
                 CreateExternalTransfersResponse=None,
