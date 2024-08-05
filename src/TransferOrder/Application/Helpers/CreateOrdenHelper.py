@@ -1,4 +1,7 @@
 from typing import Optional, List, Any, Dict
+import time
+import hashlib
+ 
 from TransferOrder.Domain.Entity.CreateTransferOrder.BankAccountEntity import BankAccountEntity, AccountTypeEntity
 from TransferOrder.Domain.Entity.CurrencyEntity import CurrencyEntity
 from TransferOrder.Domain.Enums.ChannelEnum import ChannelEnum
@@ -120,3 +123,12 @@ class CreateOrdenHelper:
             return '52'
         else:
             return None
+        
+    @staticmethod
+    def ConvertToNumericStringTrace(string_trace:str) -> str:
+        num = int(string_trace, 16)
+        timestamp = int(time.time() * 1000)
+        combined = str(num) + str(timestamp)
+        unique_numeric_string = combined[:25]
+        
+        return unique_numeric_string

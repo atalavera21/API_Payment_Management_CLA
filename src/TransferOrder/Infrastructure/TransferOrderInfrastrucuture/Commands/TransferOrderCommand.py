@@ -348,6 +348,15 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         except Exception as ex:
             raise Exception(f"Error al consultar trace de operacion consulta :: {str(ex)}")
         
+        if consulta_request_data == None:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"No se encontro una consulta previa valida"
+                )]
+            )
+        
         json_consulta_request = json.loads(consulta_request_data["cJsonRequest"])
         
         try:
@@ -508,19 +517,41 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         concept_details.model_dump(exclude_none=True)
         flag_mismo_cliente = json_consulta_transf_response["Transaction"]["SameCustomerFlag"]
         codigo_entidad_destino = json_consulta_transf_request["CreditorAgent"]["FinancialInstitution"]["Identification"]
+        accrued_fee_amount = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]),2)
         itf_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)
         cce_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["CreditorAgent"]["Commission"]["Amount"]["Value"]),2)
         cla_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["DebtorAgent"]["Commission"]["Amount"]["Value"]),2)
+        monto_total_debitado_cliente = itf_value + request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value + accrued_fee_amount
         
+        if monto_total_debitado_cliente != request_data.Transaction.Amount.Value:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"El monto total a transferir es incorrecto"
+                )]
+            )
+        
+        if accrued_fee_amount + itf_value != request_data.Transaction.Commission.Amount.Value:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"El monto de la comision es incorrecto"
+                )]
+            )
+            
         concept_details_list = self.__common_helper.PopulateCommissionEntity(concept_details,itf_value,cce_commission_value,cla_commission_value)
 
         valor_comision_cce = next((item['Commission']['Amount']['Value'] for item in concept_details_list if item['ConceptTypeIdentifier'] == 117),None)
+
+        trace_encoded = self.__common_helper.ConvertToNumericStringTrace(json_consulta_request["messageIdentification"])
 
         create_transfer_order_request = {
             "CreateExternalTransfers": {
                 "Transaction": {
                     "MessageTypeId": "0200", 
-                    "TransactionReference": "123123", #VALIDAR
+                    "TransactionReference": trace_encoded, # PIDE QUE SEA UNICAMENTE NUMERICA
                     "ReferenceTransactionId": json_consulta_transf_response["Transaction"]["InstructionIdentification"],
                     "Type": "320", 
                     "ApplicationCriteria": plaza_definition,
@@ -603,6 +634,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 }
             }
         }
+        
         orden_base_uri = os.environ.get("URI_TRANFS_ORDEN", "").strip('/')
         orden_uri = os.environ.get("URI_TRANFS_ORDEN_CREATE", "").strip('/')
         
@@ -635,15 +667,13 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             BalanceAmount=item["BalanceType"]
         ) for item in orden_generada_res["AccountBalances"]]
 
-        monto_debitado_cliente = itf_value + request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value + comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]
-
         money_transf_instruction = MoneyTransferInstruction(
             MoneyTransferInstructionAmount=MoneyTransferInstructionAmount(
-                Value=monto_debitado_cliente
+                Value=monto_total_debitado_cliente
             ),
             Commission=Commission(
                 Amount=CommissionAmount(
-                    Value=round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]),2)
+                    Value=accrued_fee_amount
                 )
             ),
             TransactionTax=itf_value
