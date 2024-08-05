@@ -277,7 +277,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         
         creditor = Creditor(
             PartyIdentification=PartyIdentification(
-                IdentificationNumber=str(consulta_response["Creditor"]["PartyIdentification"]["Identification"]) if consulta_response["Creditor"]["PartyIdentification"]["Identification"] is not None else None,
+                IdentificationNumber=str(consulta_response["Creditor"]["PartyIdentification"]["Identification"]) if consulta_response["Creditor"]["PartyIdentification"]["Identification"] is not None else "99999999",
                 Name=consulta_response["Creditor"]["PartyIdentification"]["Name"] if consulta_response["Creditor"]["PartyIdentification"]["Name"] is not None else None 
             ),
             Account=Account(
