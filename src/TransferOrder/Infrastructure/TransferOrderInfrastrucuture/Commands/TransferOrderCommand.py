@@ -192,7 +192,9 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         else:
             numero_celular_creditor = "999999999"
             numero_CCI_creditor = request_data.identificationOrContactValue
-            
+        
+        debtor_address = self.__common_helper.RemoveAccents(datos_debtor.get('cDireccionDomicilio'))
+        
         serviceRequest = {
             "RetrieveExternalTransfers": {
                 "DebtorAgent": {
@@ -214,7 +216,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         "MobileNumber": f"{datos_debtor.get('cTelefono') if datos_debtor.get('cTelefono') != '' else '999999999'}"
                     },
                     "Location": {
-                        "Address": f"{datos_debtor.get('cDireccionDomicilio') if datos_debtor.get('cDireccionDomicilio') != '' else None}"
+                        "Address": f"{debtor_address if debtor_address is not None else None}"
                     }
                 },
                 "CreditorAgent": {
@@ -572,19 +574,19 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     "YearOfThePayment": None
                 },
                 "Channel": {
-                    "ChannelReference": cce_channel # 52 intero - 90 ventanilla
+                    "ChannelReference": cce_channel 
                 },
                 "ConceptDetails": concept_details_list,
                 "Amount": {
-                    "Value": str(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value) # monto transaccion
+                    "Value": str(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value)
                 },
-                "CurrencyDetails": { # datos moneda
+                "CurrencyDetails": { 
                     "CurrencyInternalIdentifier": moneda_data.CurrencyInternalIdentifier,
                     "CurrencyCodeIdentifier": moneda_data.CurrencyCodeIdentifier,
                     "CurrencyCode": moneda_data.CurrencyCode,
                     "CurrencyName": moneda_data.CurrencyName
                 },
-                "Commission": { ## comisione CCE
+                "Commission": { 
                     "Code": concept_details.cce_commission.ConceptName.replace(" ",""),
                     "Amount": {
                         "Value": str(valor_comision_cce)
@@ -592,11 +594,11 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "CreditorAgent": {
                     "FinancialInstitution": {
-                        "Identification": codigo_entidad_destino ## entidad destino
+                        "Identification": codigo_entidad_destino # creditor_entidad_destino
                     }
                 },
-                "Creditor": { # consulta datos
-                    "CreditCard": None, # Opcional
+                "Creditor": { 
+                    "CreditCard": None,
                     "PersonName": {
                         "FullName": json_consulta_transf_response["Creditor"]["PartyIdentification"]["Name"]
                     },
@@ -608,15 +610,15 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         "MobileNumber": json_consulta_transf_request["Creditor"]["Contact"]["MobileNumber"]
                     },
                     "Account": {
-                        "CCIIdentification": json_consulta_transf_request["Creditor"]["Account"]["CCIIdentification"]
+                        "CCIIdentification": json_consulta_transf_request["Creditor"]["Account"]["CCIIdentification"] # creditor_cci
                     }
                 },
                 "DebtorAgent": {
                     "FinancialInstitution": {
-                        "Identification": "0849" # Estatico
+                        "Identification": "0849"
                     }
                 },
-                "Debtor": { # consulta datos
+                "Debtor": {
                     "PersonName": {
                         "FullName": json_consulta_transf_request["Debtor"]["PersonName"]["FullName"]
                     },
@@ -633,7 +635,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         "Address": json_consulta_transf_request["Debtor"]["Location"]["Address"] if json_consulta_transf_request["Debtor"]["Location"]["Address"] or not None else None 
                     },
                     "Account": {
-                        "CCIIdentification": request_data.Debtor.Account.CCIIdentification #Opcional
+                        "CCIIdentification": request_data.Debtor.Account.CCIIdentification
                     }
                 }
             }

@@ -1,12 +1,13 @@
-from typing import Optional, List, Any, Dict
-import time
-import hashlib
- 
 from TransferOrder.Domain.Entity.CreateTransferOrder.BankAccountEntity import BankAccountEntity, AccountTypeEntity
 from TransferOrder.Domain.Entity.CurrencyEntity import CurrencyEntity
 from TransferOrder.Domain.Enums.ChannelEnum import ChannelEnum
 from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetailsEntity import ConceptDetailsEntity, CommissionsDetails
 from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetails import ConceptDetails, ConceptDetail, CommissionEntity, ChargeBearerEntity, AmmountEntity
+
+from typing import Optional, List, Any, Dict
+import time
+import hashlib
+import unicodedata 
 
 class CreateOrdenHelper:
 
@@ -132,3 +133,10 @@ class CreateOrdenHelper:
         unique_numeric_string = combined[:25]
         
         return unique_numeric_string
+    
+    @staticmethod
+    def RemoveAccents(input_str:str) -> Optional[str]:
+        if input_str is None:
+            return None
+        nfkd_form = unicodedata.normalize('NFKD', input_str)
+        return ''.join([c for c in nfkd_form if not unicodedata.combining(c)])
