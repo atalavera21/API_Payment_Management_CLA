@@ -3,6 +3,8 @@ from TransferOrder.Domain.Entity.CurrencyEntity import CurrencyEntity
 from TransferOrder.Domain.Enums.ChannelEnum import ChannelEnum
 from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetailsEntity import ConceptDetailsEntity, CommissionsDetails
 from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetails import ConceptDetails, ConceptDetail, CommissionEntity, ChargeBearerEntity, AmmountEntity
+from TransferOrder.Domain.Entity.CreditorContactInfo import CreditorContactInfo
+from TransferOrder.Domain.Entity.PersonTypeEntity import PersonTypeEntity
 
 from typing import Optional, List, Any, Dict
 import time
@@ -140,3 +142,63 @@ class CreateOrdenHelper:
             return None
         nfkd_form = unicodedata.normalize('NFKD', input_str)
         return ''.join([c for c in nfkd_form if not unicodedata.combining(c)])
+    
+    @staticmethod
+    def validarSegundoNombreExiste(primer_nombre:Optional[str], segundo_nombre:Optional[str]) -> Optional[str]:
+            if primer_nombre == "" and segundo_nombre == "":
+                return "" 
+            
+            if segundo_nombre == "":
+                return primer_nombre
+            
+            return f"{primer_nombre} {segundo_nombre}"
+        
+    @staticmethod
+    def convertirModalidadACanalCLA(modalidad:str) -> Optional[str]:
+            if modalidad == 2:
+                return '52'
+            elif modalidad == 1:
+                return '90'
+            else:
+                raise Exception("La modalidad debe ser CCI(1) o Interoperabilidad(2)")
+            
+    @staticmethod
+    def ConvertPersonTypeIdToString(personTypeId:int) -> Optional[str]:
+        if personTypeId == 1:
+            return "N"
+        elif personTypeId == 2:
+            return "J"
+        else:
+            return None
+        
+    @staticmethod
+    def FormatCreditorMobileNumberAndCCI(transfer_modality:int, creditor_entity_code: Optional[str], creditor_contact_value: Optional[str]) -> Optional[CreditorContactInfo]:
+        if transfer_modality == 2:
+            numero_celular_creditor=creditor_contact_value
+            numero_CCI_creditor=f"{creditor_entity_code[1:]}99999999999999999"
+        elif transfer_modality == 1:
+            numero_celular_creditor="999999999"
+            numero_CCI_creditor=creditor_contact_value
+        else:
+            return None
+        
+        return CreditorContactInfo(
+            numero_celular_creditor=numero_celular_creditor,
+            numero_CCI_creditor=numero_CCI_creditor
+        )
+            
+    @staticmethod
+    def SetPersonType(person_type_value:Optional[str]) -> Optional[PersonTypeEntity]:
+        if person_type_value == "N":
+            tipo_persona_tipo = "NATURAL"
+            tipo_persona_id = 1
+        elif person_type_value == "J":
+            tipo_persona_tipo = "JURIDICA"
+            tipo_persona_id = 2
+        else:
+            return None
+        
+        return PersonTypeEntity(
+            tipo_persona_tipo=tipo_persona_tipo,
+            tipo_persona_id=tipo_persona_id
+        )

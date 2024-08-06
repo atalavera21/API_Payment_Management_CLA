@@ -158,41 +158,35 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                             }).get()
         except Exception as ex:
             raise Exception(f"Error al consultar datos del cliente :: {str(ex)}")
-        
-        def validarSegundoNombreExiste(primer_nombre:Optional[str], segundo_nombre:Optional[str]) -> Optional[str]:
-            if primer_nombre == "" and segundo_nombre == "":
-                return "" 
-            
-            if segundo_nombre == "":
-                return primer_nombre
-            
-            return f"{primer_nombre} {segundo_nombre}"
-        
-        def convertirModalidadACanalCLA(modalidad:str) -> Optional[str]:
-            if modalidad == 2:
-                return '52'
-            elif modalidad == 1:
-                return '90'
-            else:
-                raise Exception("La modalidad debe ser CCI(1) o Interoperabilidad(2)")
-        
-        canal_operacion = convertirModalidadACanalCLA(request_data.identificationOrContactInformation)
+
+        canal_operacion = self.__common_helper.convertirModalidadACanalCLA(request_data.identificationOrContactInformation)
         
         datos_debtor = consulta_cliente_data.Content["data"]
-        debtor_full_nombre = f"{datos_debtor['cApellPaterno']} {datos_debtor['cApellMaterno']} {validarSegundoNombreExiste(datos_debtor['cPrimerNombre'], datos_debtor['cSegundoNombre'])}"
+        debtor_full_nombre = f"{datos_debtor['cApellPaterno']} {datos_debtor['cApellMaterno']} {self.__common_helper.validarSegundoNombreExiste(datos_debtor['cPrimerNombre'], datos_debtor['cSegundoNombre'])}"
         contexto_transf = os.environ.get("URI_TRANSF_CONSULTA", "").strip('/')
 
-        tipo_persona = "N" if request_data.personTypeIdentifier == 1 else "J" # REFACTOR SOLO 1 O 2
+        tipo_persona = self.__common_helper.ConvertPersonTypeIdToString(request_data.personTypeIdentifier)
         
-        numero_celular_creditor = ""
-        numero_CCI_creditor = ""
-        if request_data.identificationOrContactInformation == 2:
-            numero_celular_creditor = request_data.identificationOrContactValue
-            numero_CCI_creditor = f"{request_data.financialInstitutionIdentification[1:]}99999999999999999"
-        else:
-            numero_celular_creditor = "999999999"
-            numero_CCI_creditor = request_data.identificationOrContactValue
+        if tipo_persona == None:
+            return GetOrderDataResponseEntity(
+                RetrieveExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Ingrese un tipo de persona valido"
+                )]
+            )
         
+        mobile_cci = self.__common_helper.FormatCreditorMobileNumberAndCCI(request_data.identificationOrContactInformation,request_data.financialInstitutionIdentification,request_data.identificationOrContactValue)
+
+        if mobile_cci == None:
+            return GetOrderDataResponseEntity(
+                RetrieveExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Ingrese un tipo de modalidad valido"
+                )]
+            )
+
         debtor_address = self.__common_helper.RemoveAccents(datos_debtor.get('cDireccionDomicilio'))
         
         serviceRequest = {
@@ -231,10 +225,10 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     },
                     "Contact": {
                         "PhoneNumber": None,
-                        "MobileNumber": f"{numero_celular_creditor if numero_celular_creditor != '' else None}"
+                        "MobileNumber": f"{mobile_cci.numero_celular_creditor if mobile_cci.numero_celular_creditor != '' else None}"
                     },
                     "Account": {
-                        "CCIIdentification": f"{numero_CCI_creditor if numero_CCI_creditor != '' else None}"
+                        "CCIIdentification": f"{mobile_cci.numero_CCI_creditor if mobile_cci.numero_CCI_creditor != '' else None}"
                     }
                 },
                 "Transaction": {
@@ -286,7 +280,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CCIIdentification=consulta_response["Creditor"]["Account"]["CCIIdentification"] if consulta_response["Creditor"]["Account"]["CCIIdentification"] is not None else None
             ),
             PhoneAddress=PhoneAddress(
-                MobileNumber=consulta_response["Creditor"]["PhoneAddress"]["MobileNumber"] if consulta_response["Creditor"]["PhoneAddress"]["MobileNumber"] is not None else None
+                MobileNumber=consulta_response["Creditor"]["PhoneAddress"]["MobileNumber"] if consulta_response["Creditor"]["PhoneAddress"]["MobileNumber"] is None else None
             ),
             BankOperation=BankOperation(
                 CustomerIndicator= True if consulta_response["Transaction"]["SameCustomerFlag"] == 'M' else False
@@ -374,7 +368,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             raise Exception(f"Error al consultar datos de consulta de transferencia :: {str(ex)}")
         
         if not self.__common_helper.ValidateDebtorCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification):
-            raise Exception(f"Numero de CCI no es no corresponde al cliente originante")
+            raise Exception(f"Numero de CCI no corresponde al debtor")
         
         debtor_account = self.__common_helper.GetAccountByCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification)
         
@@ -387,19 +381,14 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         creditor_entidad_destino = creditor_cci[:3]
         creditor_agencia_apertura = creditor_cci[3:6]
         
-        if consulta_transf_to_json_request["RetrieveExternalTransfers"]["Debtor"]["PersonIdentification"]["PersonType"] == "N":
-            tipo_persona_tipo = "NATURAL"
-            tipo_persona_id = 1
-        elif consulta_transf_to_json_request["RetrieveExternalTransfers"]["Debtor"]["PersonIdentification"]["PersonType"] == "J":
-            tipo_persona_tipo = "JURIDICA"
-            tipo_persona_id = 2
+        person_type = self.__common_helper.SetPersonType(consulta_transf_to_json_request["RetrieveExternalTransfers"]["Debtor"]["PersonIdentification"]["PersonType"])
         
-        if channelIdentification is None:
+        if person_type is None:
             return CreateTransferOrderResponse(
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Canal no valido"
+                    message=f"Debe enviar un tipo de persona valido"
                 )]
             )
 
@@ -442,8 +431,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "PersonIdentification": {
                     "PersonType": {
-                        "PersonTypeValue": tipo_persona_tipo,
-                        "PersonTypeIdentifier": tipo_persona_id
+                        "PersonTypeValue": person_type.tipo_persona_tipo,
+                        "PersonTypeIdentifier": person_type.tipo_persona_id
                     }
                 },
                 "Location": {
@@ -557,7 +546,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             "CreateExternalTransfers": {
                 "Transaction": {
                     "MessageTypeId": "0200", 
-                    "TransactionReference": "123123", # PIDE QUE SEA UNICAMENTE NUMERICA
+                    "TransactionReference": trace_encoded,
                     "ReferenceTransactionId": json_consulta_transf_response["Transaction"]["InstructionIdentification"],
                     "Type": "320", 
                     "ApplicationCriteria": plaza_definition,
