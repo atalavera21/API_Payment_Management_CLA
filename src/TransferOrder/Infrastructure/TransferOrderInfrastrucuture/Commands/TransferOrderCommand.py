@@ -161,7 +161,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
 
         canal_operacion = self.__common_helper.convertirModalidadACanalCLA(request_data.identificationOrContactInformation)
         
-        datos_debtor = consulta_cliente_data.Content["data"]
+        datos_debtor = consulta_cliente_data.Content.get('data')
         
         contexto_transf = os.environ.get("URI_TRANSF_CONSULTA", "").strip('/')
 
@@ -187,8 +187,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 )]
             )
 
-        debtor_natural_full_name = f"{datos_debtor['cApellPaterno']} {datos_debtor['cApellMaterno']} {self.__common_helper.validarSegundoNombreExiste(datos_debtor['cPrimerNombre'], datos_debtor['cSegundoNombre'])}"
-        debtor_legal_full_name = f"{datos_debtor["cNombreRepresentante"]}"
+        debtor_natural_full_name = f"{datos_debtor.get('cApellPaterno',"")} {datos_debtor.get('cApellMaterno',"")} {self.__common_helper.validarSegundoNombreExiste(datos_debtor.get('cPrimerNombre',""), datos_debtor.get('cSegundoNombre',""))}"
+        debtor_legal_full_name = f"{datos_debtor.get('cNombreRepresentante',"")}"
         debtor_address = self.__common_helper.RemoveAccents(datos_debtor.get('cDireccionDomicilio'))
         debtor_full_nombre = self.__common_helper.SetDebtorName(request_data.typeOfIdentification,debtor_natural_full_name,debtor_legal_full_name)
         
@@ -364,24 +364,24 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 )]
             )
         
-        json_consulta_request = json.loads(consulta_request_data["cJsonRequest"])
+        json_consulta_request = json.loads(consulta_request_data.get('cJsonRequest'))
         
         try:
             consulta_transf_data = await self.__mongo_command.get_log(messageIdentification)
             
             consulta_transf_to_json_request = json.loads(consulta_transf_data.cJsonRequest)
-            json_consulta_transf_request = consulta_transf_to_json_request["RetrieveExternalTransfers"]
+            json_consulta_transf_request = consulta_transf_to_json_request.get('RetrieveExternalTransfers')
             
             consulta_transf_to_json_response = json.loads(consulta_transf_data.cJsonResponse)
-            json_consulta_transf_response = consulta_transf_to_json_response["RetrieveExternalTransfersResponse"]
+            json_consulta_transf_response = consulta_transf_to_json_response.get('RetrieveExternalTransfersResponse')
             
         except Exception as ex:
             raise Exception(f"Error al consultar datos de consulta de transferencia :: {str(ex)}")
         
-        if not self.__common_helper.ValidateDebtorCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification):
+        if not self.__common_helper.ValidateDebtorCCI(json_consulta_transf_response.get('Debtor',{}).get('BankAccounts',''), request_data.Debtor.Account.CCIIdentification):
             raise Exception(f"Numero de CCI no corresponde al debtor")
         
-        debtor_account = self.__common_helper.GetAccountByCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification)
+        debtor_account = self.__common_helper.GetAccountByCCI(json_consulta_transf_response.get('Debtor',{}).get('BankAccounts',''), request_data.Debtor.Account.CCIIdentification)
         
         uri_comisiones_cce_contexto = os.environ.get("URI_COMISIONES_CCE", "").strip('/')
         uri_comisiones_calculo = os.environ.get("URI_COMISIONES_CCE_CALCULAR", "").strip('/')
