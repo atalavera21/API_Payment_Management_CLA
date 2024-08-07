@@ -202,3 +202,12 @@ class CreateOrdenHelper:
             tipo_persona_tipo=tipo_persona_tipo,
             tipo_persona_id=tipo_persona_id
         )
+        
+    @staticmethod
+    def SetDebtorName(debtor_id_type:int,debtor_natural_data:Optional[str],debtor_legal_data:Optional[str]) -> str:
+        if debtor_id_type == 1:
+            return debtor_natural_data
+        elif debtor_id_type == 4:
+            return debtor_legal_data
+        else:
+            return None

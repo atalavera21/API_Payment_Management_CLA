@@ -162,7 +162,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         canal_operacion = self.__common_helper.convertirModalidadACanalCLA(request_data.identificationOrContactInformation)
         
         datos_debtor = consulta_cliente_data.Content["data"]
-        debtor_full_nombre = f"{datos_debtor['cApellPaterno']} {datos_debtor['cApellMaterno']} {self.__common_helper.validarSegundoNombreExiste(datos_debtor['cPrimerNombre'], datos_debtor['cSegundoNombre'])}"
+        
         contexto_transf = os.environ.get("URI_TRANSF_CONSULTA", "").strip('/')
 
         tipo_persona = self.__common_helper.ConvertPersonTypeIdToString(request_data.personTypeIdentifier)
@@ -187,7 +187,19 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 )]
             )
 
+        debtor_natural_full_name = f"{datos_debtor['cApellPaterno']} {datos_debtor['cApellMaterno']} {self.__common_helper.validarSegundoNombreExiste(datos_debtor['cPrimerNombre'], datos_debtor['cSegundoNombre'])}"
+        debtor_legal_full_name = f"{datos_debtor["cNombreRepresentante"]}"
         debtor_address = self.__common_helper.RemoveAccents(datos_debtor.get('cDireccionDomicilio'))
+        debtor_full_nombre = self.__common_helper.SetDebtorName(request_data.typeOfIdentification,debtor_natural_full_name,debtor_legal_full_name)
+        
+        if debtor_full_nombre == None:
+            return GetOrderDataResponseEntity(
+                RetrieveExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Tipo de documento no valido"
+                )]
+            )
         
         serviceRequest = {
             "RetrieveExternalTransfers": {
@@ -249,7 +261,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         consulta_transf_full_uri = f"{self.__base_uri_transf}/{contexto_transf}/{consulta_endpoint}"
         
         try:
-            
             headers = {}
             if request_data.channelIdentification is not None:
                 headers["channelIdentification"] = request_data.channelIdentification
@@ -456,7 +467,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "Product": {
                     "ProductIdentification": {
-                        "Identifier": debtor_account.ProductIdentification # consulta cuenta sistema
+                        "Identifier": debtor_account.ProductIdentification 
                     },
                     "Channel": {
                         "ChannelReference": None,
@@ -507,7 +518,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         plaza_definition = self.__common_helper.ConvertNameToCode(concept_details.cce_commission)
         concept_details.model_dump(exclude_none=True)
         flag_mismo_cliente = json_consulta_transf_response["Transaction"]["SameCustomerFlag"]
-        codigo_entidad_destino = json_consulta_transf_request["CreditorAgent"]["FinancialInstitution"]["Identification"]
         accrued_fee_amount = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]),2)
         cce_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["CreditorAgent"]["Commission"]["Amount"]["Value"]),2)
         cla_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["DebtorAgent"]["Commission"]["Amount"]["Value"]),2)
@@ -583,7 +593,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "CreditorAgent": {
                     "FinancialInstitution": {
-                        "Identification": codigo_entidad_destino # creditor_entidad_destino
+                        "Identification": f"0{creditor_entidad_destino}"
                     }
                 },
                 "Creditor": { 
@@ -599,7 +609,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         "MobileNumber": json_consulta_transf_request["Creditor"]["Contact"]["MobileNumber"]
                     },
                     "Account": {
-                        "CCIIdentification": json_consulta_transf_request["Creditor"]["Account"]["CCIIdentification"] # creditor_cci
+                        "CCIIdentification": creditor_cci # json_consulta_transf_request["Creditor"]["Account"]["CCIIdentification"] # creditor_cci
                     }
                 },
                 "DebtorAgent": {
