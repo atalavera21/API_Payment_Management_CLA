@@ -154,7 +154,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                 "idTipoDocumento": request_data.typeOfIdentification,
                                                                 "cDocumento": request_data.identityCardNumber,
                                                                 "idUsuario": 0,
-                                                                "idSectorEconomico": 0
+                                                                "idSectorEconomico": 0,
+                                                                "isNotCalledByCplx": True
                                                             }).get()
         except Exception as ex:
             raise Exception(f"Error al consultar datos del cliente :: {str(ex)}")
@@ -523,7 +524,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         cla_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["DebtorAgent"]["Commission"]["Amount"]["Value"]),2)
         itf_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)
     
-        if moneda_data.CurrencyInternalIdentifier == "2" and flag_mismo_cliente == "M":
+        if flag_mismo_cliente == "M":
             itf_value = 0.00
             
         monto_total_debitado_cliente = round(float(itf_value + round(float(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value),2) + accrued_fee_amount),2)
