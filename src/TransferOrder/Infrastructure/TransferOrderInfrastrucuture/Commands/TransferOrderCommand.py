@@ -537,7 +537,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 )]
             )
         
-        if accrued_fee_amount + itf_value != request_data.Transaction.Commission.Amount.Value:
+        if (round(float(accrued_fee_amount + itf_value),2)) != round(float(request_data.Transaction.Commission.Amount.Value),2):
             return CreateTransferOrderResponse(
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
