@@ -523,9 +523,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         cla_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["DebtorAgent"]["Commission"]["Amount"]["Value"]),2)
         itf_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)
     
-        if moneda_data.CurrencyInternalIdentifier == "2":
-            if flag_mismo_cliente == "M" or request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value < 1000:
-                itf_value = 0.00
+        if moneda_data.CurrencyInternalIdentifier == "2" and flag_mismo_cliente == "M":
+            itf_value = 0.00
             
         monto_total_debitado_cliente = round(float(itf_value + round(float(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value),2) + accrued_fee_amount),2)
         if monto_total_debitado_cliente != request_data.Transaction.Amount.Value:
