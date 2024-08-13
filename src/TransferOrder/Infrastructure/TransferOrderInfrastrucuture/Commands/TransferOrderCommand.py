@@ -382,6 +382,15 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         if not self.__common_helper.ValidateDebtorCCI(json_consulta_transf_response.get('Debtor',{}).get('BankAccounts',''), request_data.Debtor.Account.CCIIdentification):
             raise Exception(f"Numero de CCI no corresponde al debtor")
         
+        if consulta_transf_to_json_request.get("Transaction", {}).get("Channel", {}).get("ChannelReference", "") == "52" and consulta_transf_to_json_request.get("Transaction", {}).get("CurrencyDetails", {}).get("CurrencyInternalIdentifier", "") == "2":
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"La modalidad Interoperabilidad no admite la moneda Dolar"
+                )]
+            )
+        
         debtor_account = self.__common_helper.GetAccountByCCI(json_consulta_transf_response.get('Debtor',{}).get('BankAccounts',''), request_data.Debtor.Account.CCIIdentification)
         
         uri_comisiones_cce_contexto = os.environ.get("URI_COMISIONES_CCE", "").strip('/')
