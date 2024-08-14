@@ -6,6 +6,7 @@ from Commission.Presentation.CommissionController import CommissionController
 
 from TransferOrder.Application.TransferOrderApplicationSetting import TransferOrderApplicationSetting
 from TransferOrder.Presentation.TransferOrderController import TransferOrderController
+from TransferOrder.Presentation.ContactSweepController import ContactSweepController
 
 from Core.Application.Adpaters.ResponseAdapter import ResponseAdapter
 from Core.Application.CoreApplicationSetting import CoreApplicationSetting
@@ -37,6 +38,7 @@ app.include_router(CommissionController, prefix=context_path)
 
 TransferOrderApplicationSetting()
 app.include_router(TransferOrderController, prefix=context_path)
+app.include_router(ContactSweepController, prefix=context_path)
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0")

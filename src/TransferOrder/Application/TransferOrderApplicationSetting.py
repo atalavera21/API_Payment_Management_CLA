@@ -1,7 +1,11 @@
 from TransferOrder.Domain.Interfaces.ITransferOrderInfrastructure import ITransferOrderInfrastructure
 from TransferOrder.Infrastructure.TransferOrderInfrastrucuture.Commands.TransferOrderCommand import TransferOrderCommand
+from TransferOrder.Domain.Interfaces.IContactSweepInfrastructure import IContactSweepInfrastructure
+from TransferOrder.Infrastructure.TransferOrderInfrastrucuture.Commands.ContactSweepCommand import ContactSweepCommand
 from TransferOrder.Application.Interfaces.ITransferOrderCaseApplication import ITransferOrderCaseApplication
 from TransferOrder.Application.Usecases.TransferOrderCase.TransferOrderCase import TransferOrderCase
+from TransferOrder.Application.Interfaces.IContactSweepCaseApplication import IContactSweepCaseApplication
+from TransferOrder.Application.Usecases.TransferOrderCase.ContactSweepCase import ContactSweepCase
 from TransferOrder.Infrastructure.CoreDatabaseInfrastructure.Commands.LoggerEmitterCommand import LoggerEmitterCommand
 from TransferOrder.Application.Usecases.TransferOrderCase.LoggerEmitterCase import LoggerEmitterCase
 from TransferOrder.Application.Interfaces.ILoggerApplication import ILoggerApplication
@@ -24,9 +28,11 @@ class TransferOrderApplicationSetting:
     def __init__(self) -> None:
         # Infrastructure
         register_dependency(ITransferOrderInfrastructure, TransferOrderCommand)
+        register_dependency(IContactSweepInfrastructure, ContactSweepCommand)
 
         # Application
         register_dependency(ITransferOrderCaseApplication, TransferOrderCase)
+        register_dependency(IContactSweepCaseApplication, ContactSweepCase)
         
         # Logger
         register_dependency(ILoggerEmitterInfrastructure, LoggerEmitterCommand)
