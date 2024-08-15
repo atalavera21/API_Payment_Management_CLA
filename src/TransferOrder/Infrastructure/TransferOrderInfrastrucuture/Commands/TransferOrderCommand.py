@@ -559,6 +559,9 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
 
         valor_comision_cce = next((item['Commission']['Amount']['Value'] for item in concept_details_list if item['ConceptTypeIdentifier'] == 117),None)
 
+        if not all (c in "0123456789abcdefABCDEF" for c in json_consulta_request["messageIdentification"]):
+            raise Exception(f"Trace de consulta invalido, debe contener valores hexadecimales")
+
         trace_encoded = self.__common_helper.ConvertToNumericStringTrace(json_consulta_request["messageIdentification"])
 
         create_transfer_order_request = {
