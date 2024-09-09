@@ -211,3 +211,36 @@ class CreateOrdenHelper:
             return debtor_legal_data
         else:
             return None
+        
+    @staticmethod
+    def ExtractCCECommissionId(concept_details: ConceptDetailsEntity) -> Optional[str]:
+        for concept in concept_details:
+            key, details = concept
+            if details is not None:
+                detalles_conceptos: CommissionsDetails = details
+                if key == 'cce_commission':
+                    return detalles_conceptos.ConceptTypeIdentifier
+                
+        return None
+    
+    @staticmethod
+    def ExtractCLACommissionId(concept_details: ConceptDetailsEntity) -> Optional[int]:
+        for concept in concept_details:
+            key, details = concept
+            if details is not None:
+                detalles_conceptos: CommissionsDetails = details
+                if key == 'cla_commission':
+                    return detalles_conceptos.ConceptTypeIdentifier
+                
+        return None
+    
+    @staticmethod
+    def ExtractItfId(concept_details: ConceptDetailsEntity) -> Optional[int]:
+        for concept in concept_details:
+            key, details = concept
+            if details is not None:
+                detalles_conceptos: CommissionsDetails = details
+                if key == 'itf':
+                    return detalles_conceptos.ConceptTypeIdentifier
+                
+        return None

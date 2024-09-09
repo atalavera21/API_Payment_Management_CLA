@@ -509,6 +509,21 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         except Exception as ex:
             raise Exception(f"Error al consultar datos de comisiones :: {str(ex)}")
        
+        #========================================================
+        # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
+        #========================================================
+       
+        # print("------------------------------------------")
+        # print(f"""
+        # Comision request:
+        # {str(comision_request).replace("None","null")}
+        # """)
+        # print(f"""
+        # Comision response:
+        # {str(comision_data.Content).replace("None","null")}
+        # """)
+        # print("------------------------------------------")
+       
         if "errors" in comision_data.Content:
             error_list = comision_data.Content["errors"]
             field_error_entities = [FieldErrorEntity(**error) for error in error_list]            
@@ -555,9 +570,17 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 )]
             )
             
+        #========================================================
+        # EXTRAE IDS CORRESPONDIENTE A CADA CONCEPTO, REFACTORIZAR
+        #========================================================
+            
+        cce_commission_id = self.__common_helper.ExtractCCECommissionId(concept_details)
+        cla_commission_id = self.__common_helper.ExtractCLACommissionId(concept_details)
+        itf_id = self.__common_helper.ExtractItfId(concept_details)
+        
         concept_details_list = self.__common_helper.PopulateCommissionEntity(concept_details,itf_value,cce_commission_value,cla_commission_value)
 
-        valor_comision_cce = next((item['Commission']['Amount']['Value'] for item in concept_details_list if item['ConceptTypeIdentifier'] == 117),None)
+        valor_comision_cce = next((item['Commission']['Amount']['Value'] for item in concept_details_list if item['ConceptTypeIdentifier'] == int(cce_commission_id)),None)
 
         if not all (c in "0123456789abcdefABCDEF" for c in json_consulta_request["messageIdentification"]):
             raise Exception(f"Trace de consulta invalido, debe contener valores hexadecimales")
@@ -665,6 +688,21 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                     }).post(body=create_transfer_order_request)
         except Exception as ex:
             raise Exception(f"Error al crear la orden de transferencia :: {str(ex)}")
+
+        #========================================================
+        # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
+        #========================================================
+
+        # print("------------------------------------------")
+        # print(f"""
+        # Orden request:
+        # {str(create_transfer_order_request).replace("None","null")}
+        # """)
+        # print(f"""
+        # Orden response:
+        # {str(generar_orden_response.Content).replace("None","null")}
+        # """)
+        # print("------------------------------------------")
 
         if 'errors' in generar_orden_response.Content:
             error_list = generar_orden_response.Content["errors"]
