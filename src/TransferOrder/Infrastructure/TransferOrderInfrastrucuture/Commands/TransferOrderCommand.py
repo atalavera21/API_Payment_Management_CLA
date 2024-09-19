@@ -160,6 +160,15 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         except Exception as ex:
             raise Exception(f"Error al consultar datos del cliente :: {str(ex)}")
 
+        if isinstance(consulta_cliente_data.Content.get("data"), dict) and not consulta_cliente_data.Content["data"]:
+            return GetOrderDataResponseEntity(
+                RetrieveExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Datos de cliente no encontrados"
+                )]
+            )
+
         canal_operacion = self.__common_helper.convertirModalidadACanalCLA(request_data.identificationOrContactInformation)
         
         datos_debtor = consulta_cliente_data.Content.get('data')
@@ -273,6 +282,21 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                                     ).post(body=serviceRequest)
         except Exception as ex:
             raise Exception(f"Error al consultar servicio de consulta recurso transferencia :: {str(ex)}")
+        
+        #========================================================
+        # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
+        #========================================================
+       
+        # print("------------------------------------------")
+        # print(f"""
+        # consulta request:
+        # {str(serviceRequest).replace("None","null")}
+        # """)
+        # print(f"""
+        # consulta response:
+        # {str(consulta_transf_data.Content).replace("None","null")}
+        # """)
+        # print("------------------------------------------")
         
         if 'errors' in consulta_transf_data.Content:
             error_list = consulta_transf_data.Content["errors"]
@@ -589,6 +613,9 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
 
         create_transfer_order_request = {
             "CreateExternalTransfers": {
+                "PartyReference": {
+                    "Identification": request_data.PartyReference.Identification  
+                },
                 "Transaction": {
                     "MessageTypeId": "0200", 
                     "TransactionReference": trace_encoded,
