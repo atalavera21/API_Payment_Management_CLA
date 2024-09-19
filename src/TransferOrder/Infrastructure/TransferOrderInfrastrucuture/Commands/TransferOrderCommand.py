@@ -217,6 +217,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         debtor_address = self.__common_helper.RemoveAccents(datos_debtor.get('cDireccionDomicilio', ''))
         debtor_full_nombre = self.__common_helper.SetDebtorName(request_data.typeOfIdentification,debtor_natural_full_name,debtor_legal_full_name)
         
+        debtor_address_formatted = self.__common_helper.AcortarDireccion(debtor_address) 
         if debtor_full_nombre == None:
             return GetOrderDataResponseEntity(
                 RetrieveExternalTransfersResponse=None,
@@ -247,7 +248,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         "MobileNumber": f"{datos_debtor.get('cTelefono') if datos_debtor.get('cTelefono') != '' else '999999999'}"
                     },
                     "Location": {
-                        "Address": f"{debtor_address if debtor_address is not None else None}"
+                        "Address": f"{debtor_address_formatted if debtor_address_formatted is not None else None}"
                     }
                 },
                 "CreditorAgent": {
