@@ -3,6 +3,7 @@ from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from Core.Application.Interfaces.ILoggerApplication import ILoggerApplication as IMainLoggerApplication
 
+from TransferOrder.Application.Helpers.GetTransferDataHelper import GetTransferDataHelper
 from TransferOrder.Domain.Interfaces.ITransferOrderInfrastructure import ITransferOrderInfrastructure
 from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepRequestEntity import ContactSweepRequestEntity
 from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepResponseEntity import ContactSweepResponseEntity, EvaluateContactSweepResponse, ContactListItem, Contact, BankingServiceDetail, CreditorAgent as CreditorAgentContactSweep, FinancialInstitution as FinancialInstitutionContactSweep
@@ -37,6 +38,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         self.__base_uri_consulta = os.environ.get("URI_BASE", "").rstrip('/')
         self.__base_uri_transf = os.environ.get("URI_BASE_TRANSF", "").rstrip('/')
         self.__common_helper = CreateOrdenHelper()
+        self.__get_transfer_data_helper = GetTransferDataHelper()
         
     logging.basicConfig(level=logging.INFO)
     
@@ -160,6 +162,17 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         except Exception as ex:
             raise Exception(f"Error al consultar datos del cliente :: {str(ex)}")
 
+        # ========================================================
+        # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
+        # ========================================================
+       
+        # print("------------------------------------------")
+        # print(f"""
+        # consulta response:
+        # {str(consulta_cliente_data.Content).replace("None","null")}
+        # """)
+        # print("------------------------------------------")
+
         if isinstance(consulta_cliente_data.Content.get("data"), dict) and not consulta_cliente_data.Content["data"]:
             return GetOrderDataResponseEntity(
                 RetrieveExternalTransfersResponse=None,
@@ -169,9 +182,11 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 )]
             )
 
+        consulta_cliente_formatted = self.__get_transfer_data_helper.ReplaceEmptyStringsWithNulls(consulta_cliente_data.Content.get('data'))
+        
         canal_operacion = self.__common_helper.convertirModalidadACanalCLA(request_data.identificationOrContactInformation)
         
-        datos_debtor = consulta_cliente_data.Content.get('data')
+        datos_debtor = consulta_cliente_formatted
         
         contexto_transf = os.environ.get("URI_TRANSF_CONSULTA", "").strip('/')
 
@@ -283,9 +298,9 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         except Exception as ex:
             raise Exception(f"Error al consultar servicio de consulta recurso transferencia :: {str(ex)}")
         
-        #========================================================
+        # ========================================================
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
-        #========================================================
+        # ========================================================
        
         # print("------------------------------------------")
         # print(f"""
