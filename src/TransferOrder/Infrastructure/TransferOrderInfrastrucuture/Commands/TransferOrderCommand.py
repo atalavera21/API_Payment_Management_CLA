@@ -215,7 +215,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         debtor_natural_full_name = f"{datos_debtor.get('cApellPaterno','')} {datos_debtor.get('cApellMaterno','')} {self.__common_helper.validarSegundoNombreExiste(datos_debtor.get('cPrimerNombre',''), datos_debtor.get('cSegundoNombre',''))}"
         debtor_legal_full_name = f"{datos_debtor.get('cNombreRepresentante','')}"
         debtor_address = self.__common_helper.RemoveAccents(datos_debtor.get('cDireccionDomicilio', ''))
-        debtor_full_nombre = self.__common_helper.SetDebtorName(request_data.typeOfIdentification,debtor_natural_full_name,debtor_legal_full_name)
+        debtor_nombre = self.__common_helper.SetDebtorName(request_data.typeOfIdentification,debtor_natural_full_name,debtor_legal_full_name)
+        debtor_full_nombre = debtor_nombre.replace("None","").strip()
         
         debtor_address_formatted = self.__common_helper.AcortarDireccion(debtor_address) 
         if debtor_full_nombre == None:
