@@ -304,16 +304,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
         # ========================================================
        
-        # print("------------------------------------------")
-        # print(f"""
-        # consulta request:
-        # {str(serviceRequest).replace("None","null")}
-        # """)
-        # print(f"""
-        # consulta response:
-        # {str(consulta_transf_data.Content).replace("None","null")}
-        # """)
-        # print("------------------------------------------")
+        print("------------------------------------------")
+        print(f"""
+        consulta request:
+        {str(serviceRequest).replace("None","null")}
+        """)
+        print(f"""
+        consulta response:
+        {str(consulta_transf_data.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
         
         if 'errors' in consulta_transf_data.Content:
             error_list = consulta_transf_data.Content["errors"]
@@ -554,16 +554,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
         #========================================================
        
-        # print("------------------------------------------")
-        # print(f"""
-        # Comision request:
-        # {str(comision_request).replace("None","null")}
-        # """)
-        # print(f"""
-        # Comision response:
-        # {str(comision_data.Content).replace("None","null")}
-        # """)
-        # print("------------------------------------------")
+        print("------------------------------------------")
+        print(f"""
+        Comision request:
+        {str(comision_request).replace("None","null")}
+        """)
+        print(f"""
+        Comision response:
+        {str(comision_data.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
        
         if "errors" in comision_data.Content:
             error_list = comision_data.Content["errors"]
@@ -737,16 +737,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
         #========================================================
 
-        # print("------------------------------------------")
-        # print(f"""
-        # Orden request:
-        # {str(create_transfer_order_request).replace("None","null")}
-        # """)
-        # print(f"""
-        # Orden response:
-        # {str(generar_orden_response.Content).replace("None","null")}
-        # """)
-        # print("------------------------------------------")
+        print("------------------------------------------")
+        print(f"""
+        Orden request:
+        {str(create_transfer_order_request).replace("None","null")}
+        """)
+        print(f"""
+        Orden response:
+        {str(generar_orden_response.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
 
         if 'errors' in generar_orden_response.Content:
             error_list = generar_orden_response.Content["errors"]
@@ -788,7 +788,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         response_time = orden_generada_res["Transaction"]["ResponseTime"]
 
         datetime_str = f"{response_date} {response_time}"
-        datetime_obj = datetime.strptime(datetime_str, "%m/%d/%Y %H:%M")
+        datetime_obj = datetime.strptime(datetime_str, "%m/%d/%Y %H:%M:%S.%f")
 
         formatted_datetime = datetime_obj.strftime("%Y-%m-%dT%H:%M:%SZ")
         response_data = CreateExternalTransfersResponse(
