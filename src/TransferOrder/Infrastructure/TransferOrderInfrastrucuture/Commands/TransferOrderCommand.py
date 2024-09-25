@@ -93,8 +93,13 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             
             result: HttpResponseEntity = await self.__builder_api_client.post(request_body)
         except Exception as ex:
-            
-            raise Exception(f"Error al consultar servidor :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar servidor :: {str(ex)}"
+                )]
+            )
         
         if "errors" in result.Content:
             error_list = result.Content["errors"]
@@ -160,7 +165,13 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                 "isNotCalledByCplx": True
                                                             }).get()
         except Exception as ex:
-            raise Exception(f"Error al consultar datos del cliente :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar datos del cliente :: {str(ex)}"
+                )]
+            )
 
         # ========================================================
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
@@ -297,7 +308,13 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                                     ).headers(headers
                                                                                     ).post(body=serviceRequest)
         except Exception as ex:
-            raise Exception(f"Error al consultar servicio de consulta recurso transferencia :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar servicio de consulta recurso transferencia :: {str(ex)}"
+                )]
+            )
         
         # ========================================================
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
@@ -394,7 +411,13 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             consulta_request_data = await self.__mongo_main_logger.get_log_by_instructionId(str(messageIdentification))
             
         except Exception as ex:
-            raise Exception(f"Error al consultar trace de operacion consulta :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar trace de operacion consulta :: {str(ex)}"
+                )]
+            )
         
         if consulta_request_data == None:
             return CreateTransferOrderResponse(
@@ -417,10 +440,22 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             json_consulta_transf_response = consulta_transf_to_json_response.get('RetrieveExternalTransfersResponse')
             
         except Exception as ex:
-            raise Exception(f"Error al consultar datos de consulta de transferencia :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar datos de consulta de transferencia :: {str(ex)}"
+                )]
+            )
         
         if not self.__common_helper.ValidateDebtorCCI(json_consulta_transf_response.get('Debtor',{}).get('BankAccounts',''), request_data.Debtor.Account.CCIIdentification):
-            raise Exception(f"Numero de CCI no corresponde al debtor")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Numero de CCI no corresponde al debtor"
+                )]
+            )
         
         if consulta_transf_to_json_request.get("Transaction", {}).get("Channel", {}).get("ChannelReference", "") == "52" and consulta_transf_to_json_request.get("Transaction", {}).get("CurrencyDetails", {}).get("CurrencyInternalIdentifier", "") == "2":
             return CreateTransferOrderResponse(
@@ -547,7 +582,13 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                                }).post(body=comision_request)
             
         except Exception as ex:
-            raise Exception(f"Error al consultar datos de comisiones :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar datos de comisiones :: {str(ex)}"
+                )]
+            )
        
         #========================================================
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
@@ -622,7 +663,13 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         valor_comision_cce = next((item['Commission']['Amount']['Value'] for item in concept_details_list if item['ConceptTypeIdentifier'] == int(cce_commission_id)),None)
 
         if not all (c in "0123456789abcdefABCDEF" for c in json_consulta_request["messageIdentification"]):
-            raise Exception(f"Trace de consulta invalido, debe contener valores hexadecimales")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Trace de consulta invalido, debe contener valores hexadecimales"
+                )]
+            )
 
         trace_encoded = self.__common_helper.ConvertToNumericStringTrace(json_consulta_request["messageIdentification"])
 
@@ -729,7 +776,13 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                         "messageIdentification": json_consulta_request["cceTrace"]
                                                                     }).post(body=create_transfer_order_request)
         except Exception as ex:
-            raise Exception(f"Error al crear la orden de transferencia :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al crear la orden de transferencia :: {str(ex)}"
+                )]
+            )
 
         #========================================================
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
@@ -755,7 +808,13 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             order_mongo_id = await self.__mongo_command.get_id_log_by_parentId(consulta_transf_data.idLogger)
             
         except Exception as ex:
-            raise Exception(f"Error al consultar base de datos :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar base de datos :: {str(ex)}"
+                )]
+            )
 
         orden_generada_res = generar_orden_response.Content["CreateExternalTransfersResponse"]
 

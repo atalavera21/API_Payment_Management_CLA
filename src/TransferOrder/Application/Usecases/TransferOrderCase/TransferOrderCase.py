@@ -32,7 +32,7 @@ class TransferOrderCase(ITransferOrderCaseApplication):
             return self.__easy_response.EasySuccessRespond(result.dict())
         
         if result.errors is not None:
-            errors = [GlobalErrorAdapter(code=error.status_code, message=error.message) for error in result.errors]
+            errors = [GlobalErrorAdapter(status_code=error.status_code, message=error.message) for error in result.errors]
             return self.__easy_response.EasyListErrorRespond(errors)
         
         return self.__easy_response.EasyEmptyRespond()
@@ -48,7 +48,7 @@ class TransferOrderCase(ITransferOrderCaseApplication):
             return self.__easy_response.EasySuccessRespond(result.dict())
         
         if result.errors is not None:
-            errors = [GlobalErrorAdapter(code=error.status_code, message=error.message) for error in result.errors]
+            errors = [GlobalErrorAdapter(status_code=error.status_code, message=error.message) for error in result.errors]
             return self.__easy_response.EasyListErrorRespond(errors)
         
         return self.__easy_response.EasyEmptyRespond()
@@ -64,7 +64,7 @@ class TransferOrderCase(ITransferOrderCaseApplication):
             return self.__easy_response.EasySuccessRespond(result.dict())
 
         if result.errors is not None:
-            errors = [GlobalErrorAdapter(code=error.status_code, message=error.message) for error in result.errors]
+            errors = [GlobalErrorAdapter(status_code=error.status_code, message=error.message) for error in result.errors]
             return self.__easy_response.EasyListErrorRespond(errors)
         
         return self.__easy_response.EasyEmptyRespond()

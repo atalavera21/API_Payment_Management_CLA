@@ -66,7 +66,6 @@ class CreateOrdenHelper:
 
     @staticmethod
     def GetCreditorEntityCommissions(commissions: List) -> ConceptDetailsEntity:
-        print(commissions)
         concept_details = ConceptDetailsEntity()
         for commission in commissions:
             if commission["ConceptDescription"] == "ITF":
