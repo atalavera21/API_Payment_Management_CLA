@@ -66,13 +66,14 @@ class CreateOrdenHelper:
 
     @staticmethod
     def GetCreditorEntityCommissions(commissions: List) -> ConceptDetailsEntity:
+        print(commissions)
         concept_details = ConceptDetailsEntity()
         for commission in commissions:
             if commission["ConceptDescription"] == "ITF":
                 concept_details.itf = CommissionsDetails(**commission)
-            elif commission["ConceptDescription"] == "COMISION CCE LA":
+            elif commission["ConceptDescription"] == "COMISIÓN POR TRANSFERENCIA CCE LOS ANDES":
                 concept_details.cla_commission = CommissionsDetails(**commission)
-            elif commission["ConceptDescription"] == "COMISION CCE BANCO DESTINO":
+            elif commission["ConceptDescription"] == "COMISIÓN POR TRANSFERENCIA CCE BANCO DESTINO":
                 concept_details.cce_commission = CommissionsDetails(**commission)
         return concept_details
 
