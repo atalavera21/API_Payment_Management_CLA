@@ -227,7 +227,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     message=f"Tipo de documento no valido"
                 )]
             )
-        
         serviceRequest = {
             "RetrieveExternalTransfers": {
                 "DebtorAgent": {
@@ -237,16 +236,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "Debtor": {
                     "PersonName": {
-                        "FullName": f"{debtor_full_nombre if debtor_full_nombre != '' else None}"
+                        "FullName": f"{debtor_full_nombre if debtor_full_nombre != None else None}"
                     },
                     "PersonIdentification": {
-                        "PersonType": f"{tipo_persona if tipo_persona != '' else None}",
-                        "TypeOfIdentification": f"{request_data.typeOfIdentification if request_data.typeOfIdentification != '' else None}",
-                        "IdentityCardNumber": f"{request_data.identityCardNumber if request_data.identityCardNumber != '' else None}"
+                        "PersonType": f"{tipo_persona if tipo_persona != None else None}",
+                        "TypeOfIdentification": f"{request_data.typeOfIdentification if request_data.typeOfIdentification != None else None}",
+                        "IdentityCardNumber": f"{request_data.identityCardNumber if request_data.identityCardNumber != None else None}"
                     },
                     "Contact": {
                         "PhoneNumber": None,
-                        "MobileNumber": f"{datos_debtor.get('cTelefono') if datos_debtor.get('cTelefono') != '' else '999999999'}"
+                        "MobileNumber": f"{datos_debtor.get('cTelefono') if datos_debtor.get('cTelefono') != None else '999999999'}"
                     },
                     "Location": {
                         "Address": f"{debtor_address_formatted if debtor_address_formatted is not None else None}"
@@ -264,10 +263,10 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     },
                     "Contact": {
                         "PhoneNumber": None,
-                        "MobileNumber": f"{mobile_cci.numero_celular_creditor if mobile_cci.numero_celular_creditor != '' else None}"
+                        "MobileNumber": f"{mobile_cci.numero_celular_creditor if mobile_cci.numero_celular_creditor != None else None}"
                     },
                     "Account": {
-                        "CCIIdentification": f"{mobile_cci.numero_CCI_creditor if mobile_cci.numero_CCI_creditor != '' else None}"
+                        "CCIIdentification": f"{mobile_cci.numero_CCI_creditor if mobile_cci.numero_CCI_creditor != None else None}"
                     }
                 },
                 "Transaction": {
@@ -275,7 +274,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     "ProxyValue": None,
                     "ProxyType": None,
                     "Channel": {
-                        "ChannelReference": f"{canal_operacion if canal_operacion != '' else None}"
+                        "ChannelReference": f"{canal_operacion if canal_operacion != None else None}"
                     },
                     "CurrencyDetails": {
                         "CurrencyInternalIdentifier": f"{request_data.currencyInternalIdentifier if request_data.currencyInternalIdentifier != None else None}"
