@@ -24,6 +24,7 @@ from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetailsEntity import
 
 from datetime import datetime
 from typing import Optional
+from decimal import Decimal
 
 import json
 import os
@@ -835,6 +836,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             TransactionTax=itf_value
         )
         
+        # decimal_value = Decimal(str(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value))
+        
         money_transfer_transaction = MoneyTransferTransaction(
             MoneyTransferTransactionAmount=MoneyTransferTransactionAmount(
                 Value=request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value
@@ -843,8 +846,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
 
         response_date = orden_generada_res["Transaction"]["ResponseDate"]
         response_time = orden_generada_res["Transaction"]["ResponseTime"]
-
-        formattedAmount = "{:.2f}".format(money_transfer_transaction)
 
         datetime_str = f"{response_date} {response_time}"
         datetime_obj = datetime.strptime(datetime_str, "%m/%d/%Y %H:%M:%S.%f")
@@ -856,7 +857,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             TransactionDateTime=formatted_datetime if formatted_datetime is not None else "",
             AccountBalances=account_balance,
             MoneyTransferInstruction=money_transf_instruction,
-            MoneyTransferTransaction=formattedAmount
+            MoneyTransferTransaction=money_transfer_transaction
         )
         
         return CreateTransferOrderResponse(
