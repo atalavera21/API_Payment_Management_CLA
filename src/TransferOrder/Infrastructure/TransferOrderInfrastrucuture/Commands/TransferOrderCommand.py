@@ -844,6 +844,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         response_date = orden_generada_res["Transaction"]["ResponseDate"]
         response_time = orden_generada_res["Transaction"]["ResponseTime"]
 
+        formattedAmount = "{:.2f}".format(money_transfer_transaction)
+
         datetime_str = f"{response_date} {response_time}"
         datetime_obj = datetime.strptime(datetime_str, "%m/%d/%Y %H:%M:%S.%f")
 
@@ -854,7 +856,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             TransactionDateTime=formatted_datetime if formatted_datetime is not None else "",
             AccountBalances=account_balance,
             MoneyTransferInstruction=money_transf_instruction,
-            MoneyTransferTransaction=money_transfer_transaction
+            MoneyTransferTransaction=formattedAmount
         )
         
         return CreateTransferOrderResponse(
