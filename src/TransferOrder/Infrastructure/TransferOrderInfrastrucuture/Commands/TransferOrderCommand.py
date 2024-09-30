@@ -57,7 +57,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 EvaluateContactSweepResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Los siguientes campos no pueden ir vacios: {datos_vacios}"
+                    message=f"Los siguientes campos no pueden ir vacíos: {datos_vacios}"
                 )]
             )
         
@@ -97,7 +97,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Error al consultar servidor :: {str(ex)}"
+                    message=f"Error al consultar el servidor :: {str(ex)}"
                 )]
             )
         
@@ -148,7 +148,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 RetrieveExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Los siguiente campos no pueden estar vacios {datos_vacios}"
+                    message=f"Los siguientes campos no pueden ir vacíos: {datos_vacios}"
                 )]
             )
         
@@ -169,7 +169,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Error al consultar datos del cliente :: {str(ex)}"
+                    message=f"Error al consultar los datos del cliente :: {str(ex)}"
                 )]
             )
 
@@ -189,7 +189,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 RetrieveExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Datos de cliente no encontrados"
+                    message=f"Datos del cliente no encontrados"
                 )]
             )
 
@@ -208,7 +208,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 RetrieveExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Ingrese un tipo de persona valido"
+                    message=f"Ingrese un tipo de persona válido"
                 )]
             )
         
@@ -219,7 +219,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 RetrieveExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Ingrese un tipo de modalidad valido"
+                    message=f"Ingrese un tipo de modalidad válido"
                 )]
             )
 
@@ -235,7 +235,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 RetrieveExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Tipo de documento no valido"
+                    message=f"Tipo de documento no válido"
                 )]
             )
         serviceRequest = {
@@ -401,7 +401,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Los siguientes campos no pueden ir vacios {datos_vacios}"
+                    message=f"Los siguientes campos no pueden ir vacíos:  {datos_vacios}"
                 )]
             )
         
@@ -453,7 +453,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Numero de CCI no corresponde al debtor"
+                    message=f"Numero de CCI no corresponde al deudor"
                 )]
             )
         
@@ -462,7 +462,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"La modalidad Interoperabilidad no admite la moneda Dolar"
+                    message=f"La modalidad Interoperabilidad no admite la moneda dólar"
                 )]
             )
         
@@ -484,7 +484,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Debe enviar un tipo de persona valido"
+                    message=f"Debe enviar un tipo de persona válido"
                 )]
             )
 
@@ -594,16 +594,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
         #========================================================
        
-        # print("------------------------------------------")
-        # print(f"""
-        # Comision request:
-        # {str(comision_request).replace("None","null")}
-        # """)
-        # print(f"""
-        # Comision response:
-        # {str(comision_data.Content).replace("None","null")}
-        # """)
-        # print("------------------------------------------")
+        print("------------------------------------------")
+        print(f"""
+        Comision request:
+        {str(comision_request).replace("None","null")}
+        """)
+        print(f"""
+        Comision response:
+        {str(comision_data.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
        
         if "errors" in comision_data.Content:
             error_list = comision_data.Content["errors"]
@@ -646,7 +646,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"El monto de la comision es incorrecto"
+                    message=f"El monto de la comisión es incorrecto"
                 )]
             )
             
@@ -667,7 +667,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Trace de consulta invalido, debe contener valores hexadecimales"
+                    message=f"Traza de consulta inválida, debe contener valores hexadecimales"
                 )]
             )
 
@@ -788,16 +788,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
         #========================================================
 
-        # print("------------------------------------------")
-        # print(f"""
-        # Orden request:
-        # {str(create_transfer_order_request).replace("None","null")}
-        # """)
-        # print(f"""
-        # Orden response:
-        # {str(generar_orden_response.Content).replace("None","null")}
-        # """)
-        # print("------------------------------------------")
+        print("------------------------------------------")
+        print(f"""
+        Orden request:
+        {str(create_transfer_order_request).replace("None","null")}
+        """)
+        print(f"""
+        Orden response:
+        {str(generar_orden_response.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
 
         if 'errors' in generar_orden_response.Content:
             error_list = generar_orden_response.Content["errors"]
