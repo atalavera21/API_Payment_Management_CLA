@@ -247,6 +247,6 @@ class CreateOrdenHelper:
     
     @staticmethod
     def AcortarDireccion(direccion:str, max_length: int = 70) -> str:
-        if len(direccion) > max_length:
+        if direccion is not None and len(direccion) > max_length:
             return direccion[:max_length - 3] + "..."
         return direccion
