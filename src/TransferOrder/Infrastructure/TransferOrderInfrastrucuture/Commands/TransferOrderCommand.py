@@ -257,7 +257,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     },
                     "Contact": {
                         "PhoneNumber": None,
-                        "MobileNumber": f"{datos_debtor.get('cTelefono') if datos_debtor.get('cTelefono') != None else '999999999'}"
+                        "MobileNumber": None
                     },
                     "Location": {
                         "Address": f"{debtor_address_formatted if debtor_address_formatted is not None else None}"
