@@ -595,16 +595,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
         #========================================================
        
-        # print("------------------------------------------")
-        # print(f"""
-        # Comision request:
-        # {str(comision_request).replace("None","null")}
-        # """)
-        # print(f"""
-        # Comision response:
-        # {str(comision_data.Content).replace("None","null")}
-        # """)
-        # print("------------------------------------------")
+        print("------------------------------------------")
+        print(f"""
+        Comision request:
+        {str(comision_request).replace("None","null")}
+        """)
+        print(f"""
+        Comision response:
+        {str(comision_data.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
        
         if "errors" in comision_data.Content:
             error_list = comision_data.Content["errors"]
