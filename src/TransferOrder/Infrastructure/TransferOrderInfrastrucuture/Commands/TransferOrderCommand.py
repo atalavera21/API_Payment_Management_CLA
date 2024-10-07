@@ -595,16 +595,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
         #========================================================
        
-        print("------------------------------------------")
-        print(f"""
-        Comision request:
-        {str(comision_request).replace("None","null")}
-        """)
-        print(f"""
-        Comision response:
-        {str(comision_data.Content).replace("None","null")}
-        """)
-        print("------------------------------------------")
+        # print("------------------------------------------")
+        # print(f"""
+        # Comision request:
+        # {str(comision_request).replace("None","null")}
+        # """)
+        # print(f"""
+        # Comision response:
+        # {str(comision_data.Content).replace("None","null")}
+        # """)
+        # print("------------------------------------------")
        
         if "errors" in comision_data.Content:
             error_list = comision_data.Content["errors"]
@@ -805,23 +805,23 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             field_error_entities = [FieldErrorEntity(**error) for error in error_list]            
             return CreateTransferOrderResponse(CreateExternalTransfersResponse=None,errors=field_error_entities)
         
-        try:
-            order_mongo_id = await self.__mongo_command.get_id_log_by_parentId(consulta_transf_data.idLogger)
+        # try:
+        #     order_mongo_id = await self.__mongo_command.get_id_log_by_parentId(consulta_transf_data.idLogger)
             
-        except Exception as ex:
-            return CreateTransferOrderResponse(
-                CreateExternalTransfersResponse=None,
-                errors=[FieldErrorEntity(
-                    status_code="400",
-                    message=f"Error al consultar base de datos :: {str(ex)}"
-                )]
-            )
+        # except Exception as ex:
+        #     return CreateTransferOrderResponse(
+        #         CreateExternalTransfersResponse=None,
+        #         errors=[FieldErrorEntity(
+        #             status_code="400",
+        #             message=f"Error al consultar base de datos :: {str(ex)}"
+        #         )]
+        #     )
 
         orden_generada_res = generar_orden_response.Content["CreateExternalTransfersResponse"]
 
         account_balance = [Balance( # capa de sistema regresando datos en otro orden
-            BalanceType=item["BalanceAmount"],
-            BalanceAmount=item["BalanceType"]
+            BalanceType=item["BalanceType"],
+            BalanceAmount=item["BalanceAmount"]
         ) for item in orden_generada_res["AccountBalances"]]
 
         money_transf_instruction = MoneyTransferInstruction(
@@ -853,7 +853,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         formatted_datetime = datetime_obj.strftime("%Y-%m-%dT%H:%M:%SZ")
         response_data = CreateExternalTransfersResponse(
             ResponseCode=orden_generada_res["Transaction"]["ResponseCode"],
-            InstructionIdentification=str(order_mongo_id),
+            InstructionIdentification=orden_generada_res.get('Transaction').get('InstructionIdentification'),
             TransactionDateTime=formatted_datetime if formatted_datetime is not None else "",
             AccountBalances=account_balance,
             MoneyTransferInstruction=money_transf_instruction,
