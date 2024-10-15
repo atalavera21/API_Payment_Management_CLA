@@ -1,7 +1,9 @@
 from TransferOrder.Application.Interfaces.IPaymentOrderProcedureApplication import IPaymentOrderProcedureApplication
 from TransferOrder.Application.Usecases.TransferOrderCase.PaymentOrderProcedureCase import PaymentOrderProcedureCase
+from TransferOrder.Domain.Interfaces.IMailServiceInfrastructure import IMailServiceInfrastructure
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureInfrastructure import IPaymentOrderProcedureInfrastructure
 from TransferOrder.Domain.Interfaces.ITransferOrderInfrastructure import ITransferOrderInfrastructure
+from TransferOrder.Infrastructure.Mail.MailServiceCommand import MailServiceCommand
 from TransferOrder.Infrastructure.TransferOrderInfrastrucuture.Commands.PaymentOrderProcedureCommand import PaymentOrderProcedureCommand
 from TransferOrder.Infrastructure.TransferOrderInfrastrucuture.Commands.TransferOrderCommand import TransferOrderCommand
 from TransferOrder.Domain.Interfaces.IContactSweepInfrastructure import IContactSweepInfrastructure
@@ -34,6 +36,7 @@ class TransferOrderApplicationSetting:
         register_dependency(ITransferOrderInfrastructure, TransferOrderCommand)
         register_dependency(IContactSweepInfrastructure, ContactSweepCommand)
         register_dependency(IPaymentOrderProcedureInfrastructure, PaymentOrderProcedureCommand)
+        register_dependency(IMailServiceInfrastructure, MailServiceCommand)
 
         # Application
         register_dependency(ITransferOrderCaseApplication, TransferOrderCase)

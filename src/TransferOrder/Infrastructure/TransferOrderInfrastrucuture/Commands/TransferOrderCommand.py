@@ -98,7 +98,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Error al consultar el servidor :: {str(ex)}"
+                    message=f"Error al consultar el servidor"
                 )]
             )
         
@@ -170,7 +170,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Error al consultar los datos del cliente :: {str(ex)}"
+                    message=f"Error al consultar los datos del cliente"
                 )]
             )
 
@@ -313,7 +313,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Error al consultar servicio de consulta recurso transferencia :: {str(ex)}"
+                    message=f"Error al consultar servicio de consulta recurso transferencia"
                 )]
             )
         
@@ -402,7 +402,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Los siguientes campos no pueden ir vacíos:  {datos_vacios}"
+                    message=f"Los siguientes campos no pueden ir vacíos"
                 )]
             )
         
@@ -416,7 +416,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Error al consultar trace de operacion consulta :: {str(ex)}"
+                    message=f"Error al consultar trace de operacion consulta"
                 )]
             )
         
@@ -445,7 +445,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Error al consultar datos de consulta de transferencia :: {str(ex)}"
+                    message=f"Error al consultar datos de consulta de transferencia"
                 )]
             )
         
@@ -587,7 +587,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Error al consultar datos de comisiones :: {str(ex)}"
+                    message=f"Error al consultar datos de comisiones"
                 )]
             )
        
@@ -595,16 +595,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
         #========================================================
        
-        # print("------------------------------------------")
-        # print(f"""
-        # Comision request:
-        # {str(comision_request).replace("None","null")}
-        # """)
-        # print(f"""
-        # Comision response:
-        # {str(comision_data.Content).replace("None","null")}
-        # """)
-        # print("------------------------------------------")
+        print("------------------------------------------")
+        print(f"""
+        Comision request:
+        {str(comision_request).replace("None","null")}
+        """)
+        print(f"""
+        Comision response:
+        {str(comision_data.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
        
         if "errors" in comision_data.Content:
             error_list = comision_data.Content["errors"]
@@ -781,7 +781,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Error al crear la orden de transferencia :: {str(ex)}"
+                    message=f"Error al crear la orden de transferencia"
                 )]
             )
 
@@ -789,16 +789,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
         #========================================================
 
-        # print("------------------------------------------")
-        # print(f"""
-        # Orden request:
-        # {str(create_transfer_order_request).replace("None","null")}
-        # """)
-        # print(f"""
-        # Orden response:
-        # {str(generar_orden_response.Content).replace("None","null")}
-        # """)
-        # print("------------------------------------------")
+        print("------------------------------------------")
+        print(f"""
+        Orden request:
+        {str(create_transfer_order_request).replace("None","null")}
+        """)
+        print(f"""
+        Orden response:
+        {str(generar_orden_response.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
 
         if 'errors' in generar_orden_response.Content:
             error_list = generar_orden_response.Content["errors"]
