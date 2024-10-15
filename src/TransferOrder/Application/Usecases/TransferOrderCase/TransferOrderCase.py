@@ -1,3 +1,4 @@
+import textwrap
 from Core.Domain.Commons.DependencyContainer import get_dependency
 from typing import Optional
 
@@ -76,26 +77,26 @@ class TransferOrderCase(ITransferOrderCaseApplication):
                     recipients = mail_data.corebank_user_email
                     extra_recipients = TransferOrderCaseSettings.PENDING_ORDER_NOTIFICATION_EMAIL_RECIPIENTS.value
                     
-                    table_html = f"""
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Reference Transaction ID</th>
-                                    <th>Fecha</th>
-                                    <th>Estado</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td>{result.CreateExternalTransfersResponse.InstructionIdentification}</td>
-                                    <td>{mail_data.referenceTransactionId}</td>
-                                    <td>{result.CreateExternalTransfersResponse.TransactionDateTime}</td>
-                                    <td>PENDIENTE</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        """
+                    table_html = textwrap.dedent(f"""
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Reference Transaction ID</th>
+                                                <th>Fecha</th>
+                                                <th>Estado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>{result.CreateExternalTransfersResponse.InstructionIdentification}</td>
+                                                <td>{mail_data.reference_transaction_id}</td>
+                                                <td>{result.CreateExternalTransfersResponse.TransactionDateTime}</td>
+                                                <td>PENDIENTE</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                """).replace('\n', '')
                     html_template = self.__mail_sender_helper.format_html_mail_body("Transferencia Interbancaria Pendiente", "Orden de transferencia pendiente de respuesta", table_html)
                     
                     if extra_recipients:
