@@ -185,7 +185,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         # """)
         # print("------------------------------------------")
 
-        if isinstance(consulta_cliente_data.Content.get("data"), dict) and not consulta_cliente_data.Content["data"]:
+        if isinstance(consulta_cliente_data.Content.get("data"), dict) and not consulta_cliente_data.Content["data"] or consulta_cliente_data.Content.get('errors'):
             return GetOrderDataResponseEntity(
                 RetrieveExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
