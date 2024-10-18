@@ -1,4 +1,4 @@
-from TransferOrder.Domain.Entity.LoggerEmitterEntity import LoggerEmitterEntity
+from TransferOrder.Domain.Entity.LoggerEmitterEntity import LoggerEmitterEntity, LoggerEmitterMailDataEntity
 from TransferOrder.Domain.Interfaces.ILoggerEmitterInfrastructure import ILoggerEmitterInfrastructure
 from TransferOrder.Infrastructure.CoreDatabaseInfrastructure.CoreDatabaseSetting import CoreDatabaseSetting
 
@@ -36,4 +36,24 @@ class LoggerEmitterCommand(ILoggerEmitterInfrastructure):
             return data["_id"]
         
         except Exception as ex:
-            raise Exception(f"Error al consultar base de datos :: {ex}")
+            raise Exception(f"Error al consultar base de datos")
+        
+    async def get_user_email_by_user_id(self, user_id: str) -> LoggerEmitterMailDataEntity | None:
+        try:
+            data = await self.__db.find_one({
+                "idUserCorebank": user_id,
+                "cOperationType": "get-user-email",
+            },
+            sort=[("dDateRequest", -1)])
+        
+            if data == None:
+                raise Exception(f"No se encontraron datos de consulta")
+            
+            return LoggerEmitterMailDataEntity(
+                id_corebank_user=data.get('idUserCorebank'),
+                reference_transaction_id=data.get('referenceTransactionId'),
+                corebank_user_email=data.get('cUserEmail')
+            )
+        
+        except Exception as ex:
+            raise Exception(f"Error al consultar base de datos")

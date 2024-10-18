@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pydantic import BaseModel
 from typing import Optional, List
 from TransferOrder.Domain.Entity.FieldErrorEntity import FieldErrorEntity

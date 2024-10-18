@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 from typing import List, Optional
 
 class PartyIdentification(BaseModel):
-    IdentificationNumber: Optional[int]
+    IdentificationNumber: Optional[str]
     Name: Optional[str]
 
 class Account(BaseModel):
