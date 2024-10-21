@@ -321,16 +321,16 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
         # ========================================================
        
-        # print("------------------------------------------")
-        # print(f"""
-        # consulta request:
-        # {str(serviceRequest).replace("None","null")}
-        # """)
-        # print(f"""
-        # consulta response:
-        # {str(consulta_transf_data.Content).replace("None","null")}
-        # """)
-        # print("------------------------------------------")
+        print("------------------------------------------")
+        print(f"""
+        consulta request:
+        {str(serviceRequest).replace("None","null")}
+        """)
+        print(f"""
+        consulta response:
+        {str(consulta_transf_data.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
         
         if 'errors' in consulta_transf_data.Content:
             error_list = consulta_transf_data.Content["errors"]
