@@ -4,6 +4,7 @@ from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from Core.Application.Interfaces.ILoggerApplication import ILoggerApplication as IMainLoggerApplication
 
 from TransferOrder.Application.Helpers.GetTransferDataHelper import GetTransferDataHelper
+from TransferOrder.Domain.Interfaces.IClaClientesQueryInfrastructure import IClaClientesQueryInfrastructure
 from TransferOrder.Domain.Interfaces.ITransferOrderInfrastructure import ITransferOrderInfrastructure
 from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepRequestEntity import ContactSweepRequestEntity
 from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepResponseEntity import ContactSweepResponseEntity, EvaluateContactSweepResponse, ContactListItem, Contact, BankingServiceDetail, CreditorAgent as CreditorAgentContactSweep, FinancialInstitution as FinancialInstitutionContactSweep
@@ -40,6 +41,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         self.__base_uri_transf = os.environ.get("URI_BASE_TRANSF", "").rstrip('/')
         self.__common_helper = CreateOrdenHelper()
         self.__get_transfer_data_helper = GetTransferDataHelper()
+        
+        self.__call_cla_clientes_query: HttpResponseEntity = get_dependency(IClaClientesQueryInfrastructure)
         
     logging.basicConfig(level=logging.INFO)
     
@@ -142,16 +145,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         
     async def get_transfer_order_data(self, request_data:GetDataTransferEntity) -> GetOrderDataResponseEntity:
         
-        datos_vacios = request_data.validate_empty_fields()
         
-        if datos_vacios:
-            return GetOrderDataResponseEntity(
-                RetrieveExternalTransfersResponse=None,
-                errors=[FieldErrorEntity(
-                    status_code="400",
-                    message=f"Los siguientes campos no pueden ir vacíos: {datos_vacios}"
-                )]
-            )
         
         consulta_cliente_uri = os.environ.get("URI_CONSULTA_CLIENTE", "").strip('/')
         consulta_cliente_full_uri = f"{self.__base_uri_consulta}/{consulta_cliente_uri}"

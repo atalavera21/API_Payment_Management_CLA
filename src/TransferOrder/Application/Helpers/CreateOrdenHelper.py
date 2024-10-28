@@ -1,4 +1,5 @@
 from TransferOrder.Domain.Entity.CreateTransferOrder.BankAccountEntity import BankAccountEntity, AccountTypeEntity
+from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest import CreateExternalTransfers
 from TransferOrder.Domain.Entity.CurrencyEntity import CurrencyEntity
 from TransferOrder.Domain.Enums.ChannelEnum import ChannelEnum
 from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetailsEntity import ConceptDetailsEntity, CommissionsDetails
@@ -250,3 +251,159 @@ class CreateOrdenHelper:
         if direccion is not None and len(direccion) > max_length:
             return direccion[:max_length - 3] + "..."
         return direccion
+    
+    @staticmethod
+    def prepare_external_fees_request_body(id_cuenta_debtor:str, debtor_account: BankAccountEntity, person_type: PersonTypeEntity, request_data: CreateExternalTransfers, channel_data: ChannelEnum, moneda_data: CurrencyEntity, creditor_agencia_apertura: str, creditor_entidad_destino: str, json_consulta_request: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "ExecuteExternalTransfers": {
+                "Account": {
+                    "AccountIdentification": {
+                        "IdentifierValue": {
+                            "Value": id_cuenta_debtor
+                        }
+                    },
+                    "AccountType": {
+                        "AccountTypeValue": debtor_account.AccountType.AccountTypeValue,
+                        "AccountTypeIdentifier": debtor_account.AccountType.AccountTypeIdentifier
+                    }
+                },
+                "PersonIdentification": {
+                    "PersonType": {
+                        "PersonTypeValue": person_type.tipo_persona_tipo,
+                        "PersonTypeIdentifier": person_type.tipo_persona_id
+                    }
+                },
+                "Location": {
+                    "LocationCode": None 
+                },
+                "Transaction": {
+                    "TransactionTypeIdentifier": None, 
+                    "Amount": {
+                        "Value": request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value
+                    },
+                    "Channel": {
+                        "ChannelReference": int(channel_data.value),
+                        "ChannelDescription": str(channel_data.name)
+                    },
+                    "CurrencyDetails": {
+                        "CurrencyInternalIdentifier": moneda_data.CurrencyInternalIdentifier,
+                        "CurrencyCodeIdentifier": moneda_data.CurrencyCodeIdentifier,
+                        "CurrencyCode": moneda_data.CurrencyCode,
+                        "CurrencyName": moneda_data.CurrencyName
+                    }
+                },
+                "Product": {
+                    "ProductIdentification": {
+                        "Identifier": debtor_account.ProductIdentification 
+                    },
+                    "Channel": {
+                        "ChannelReference": None,
+                        "ChannelDescription": None
+                    }
+                },
+                "CreditorAgent": {
+                    "Location": {
+                        "LocationCode": creditor_agencia_apertura
+                    },
+                    "FinancialInstitution": {
+                        "Identification": f"0{creditor_entidad_destino}"
+                    }
+                },
+                "IdentificationOrContactInformation": {
+                    "Identification": json_consulta_request["identificationOrContactInformation"]
+                }
+            }
+        }
+        
+    @staticmethod
+    def prepare_create_transfer_request_body(request_data: CreateExternalTransfers, trace_encoded: str, json_consulta_transf_response: Any, plaza_definition: str, flag_mismo_cliente: Any, cce_channel: str, concept_details_list: List[Any], moneda_data: CurrencyEntity, concept_details: ConceptDetailsEntity, creditor_entidad_destino: Any, json_consulta_transf_request: Any, valor_comision_cce: Any, creditor_cci:Any, cla_bcr_entity_code: str) -> Dict[str, Any]:
+        return {
+            "CreateExternalTransfers": {
+                "PartyReference": {
+                    "Identification": request_data.PartyReference.Identification  
+                },
+                "Transaction": {
+                    "MessageTypeId": "0200", 
+                    "TransactionReference": trace_encoded,
+                    "ReferenceTransactionId": json_consulta_transf_response["Transaction"]["InstructionIdentification"],
+                    "Type": "320", 
+                    "ApplicationCriteria": plaza_definition,
+                    "SameCustomerFlag": flag_mismo_cliente,
+                    "PurposeCode": "OTHR", 
+                    "UnstructuredInformation": None,
+                    "GrossSalary": {
+                        "Amount": {
+                            "Value": None 
+                        }
+                    },
+                    "SalaryPaymentIndicator": None,
+                    "MonthOfThePayment": None,
+                    "YearOfThePayment": None
+                },
+                "Channel": {
+                    "ChannelReference": cce_channel 
+                },
+                "ConceptDetails": concept_details_list,
+                "Amount": {
+                    "Value": str(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value)
+                },
+                "CurrencyDetails": { 
+                    "CurrencyInternalIdentifier": moneda_data.CurrencyInternalIdentifier,
+                    "CurrencyCodeIdentifier": moneda_data.CurrencyCodeIdentifier,
+                    "CurrencyCode": moneda_data.CurrencyCode,
+                    "CurrencyName": moneda_data.CurrencyName
+                },
+                "Commission": { 
+                    "Code": concept_details.cce_commission.ConceptName.replace(" ",""),
+                    "Amount": {
+                        "Value": str(valor_comision_cce)
+                    }
+                },
+                "CreditorAgent": {
+                    "FinancialInstitution": {
+                        "Identification": f"0{creditor_entidad_destino}"
+                    }
+                },
+                "Creditor": { 
+                    "CreditCard": None,
+                    "PersonName": {
+                        "FullName": json_consulta_transf_response["Creditor"]["PartyIdentification"]["Name"]
+                    },
+                    "Location": {
+                        "Address": json_consulta_transf_response["Creditor"]["Address"]["AddressLine"]
+                    },
+                    "Contact": {
+                        "PhoneNumber": None,
+                        "MobileNumber": json_consulta_transf_request["Creditor"]["Contact"]["MobileNumber"]
+                    },
+                    "Account": {
+                        "CCIIdentification": creditor_cci # json_consulta_transf_request["Creditor"]["Account"]["CCIIdentification"] # creditor_cci
+                    }
+                },
+                "DebtorAgent": {
+                    "FinancialInstitution": {
+                        "Identification": cla_bcr_entity_code
+                    }
+                },
+                "Debtor": {
+                    "PersonName": {
+                        "FullName": json_consulta_transf_request["Debtor"]["PersonName"]["FullName"]
+                    },
+                    "PersonIdentification": {
+                        "PersonType": json_consulta_transf_request["Debtor"]["PersonIdentification"]["PersonType"],
+                        "TypeOfIdentification": json_consulta_transf_request["Debtor"]["PersonIdentification"]["TypeOfIdentification"],
+                        "IdentityCardNumber": json_consulta_transf_request["Debtor"]["PersonIdentification"]["IdentityCardNumber"]
+                    },
+                    "Contact": {
+                        "PhoneNumber": None,
+                        "MobileNumber": json_consulta_transf_request["Debtor"]["Contact"]["MobileNumber"]
+                    },
+                    "Location": {
+                        "Address": json_consulta_transf_request["Debtor"]["Location"]["Address"] if json_consulta_transf_request["Debtor"]["Location"]["Address"] or not None else None 
+                    },
+                    "Account": {
+                        "CCIIdentification": request_data.Debtor.Account.CCIIdentification
+                    }
+                }
+            }
+        }

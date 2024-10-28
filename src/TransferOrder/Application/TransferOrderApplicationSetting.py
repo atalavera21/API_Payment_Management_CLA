@@ -1,9 +1,17 @@
 from TransferOrder.Application.Interfaces.IPaymentOrderProcedureApplication import IPaymentOrderProcedureApplication
 from TransferOrder.Application.Usecases.TransferOrderCase.PaymentOrderProcedureCase import PaymentOrderProcedureCase
+from TransferOrder.Domain.Interfaces.IClaClientesQueryInfrastructure import IClaClientesQueryInfrastructure
 from TransferOrder.Domain.Interfaces.IMailServiceInfrastructure import IMailServiceInfrastructure
+from TransferOrder.Domain.Interfaces.IPaymentExecutionServiceFeeQueryInfrasctucture import IPaymentExecutionServiceFeeQueryInfrasctucture
+from TransferOrder.Domain.Interfaces.IPaymentInitiationSCommandInfrastructure import IPaymentInitiationSCommandInfrastructure
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureInfrastructure import IPaymentOrderProcedureInfrastructure
+from TransferOrder.Domain.Interfaces.IPaymentOrderCommandInfrastructure import IPaymentOrderCommandInfrastructure
 from TransferOrder.Domain.Interfaces.ITransferOrderInfrastructure import ITransferOrderInfrastructure
+from TransferOrder.Infrastructure.ClaClientesInfrastructure.Queries.ClaClientesQuery import ClaClientesQuery
 from TransferOrder.Infrastructure.Mail.MailServiceCommand import MailServiceCommand
+from TransferOrder.Infrastructure.PaymentExecutionServiceFeesInfrastructure.Queries.PaymentExecutionServiceFeeQuery import PaymentExecutionServiceFeeQuery
+from TransferOrder.Infrastructure.PaymentInitiationS.Commands.PaymentInitiationSCommand import PaymentInitiationSCommand
+from TransferOrder.Infrastructure.PaymentOrderS.Commands.PaymentOrderCommand import PaymentOrderCommand
 from TransferOrder.Infrastructure.TransferOrderInfrastrucuture.Commands.PaymentOrderProcedureCommand import PaymentOrderProcedureCommand
 from TransferOrder.Infrastructure.TransferOrderInfrastrucuture.Commands.TransferOrderCommand import TransferOrderCommand
 from TransferOrder.Domain.Interfaces.IContactSweepInfrastructure import IContactSweepInfrastructure
@@ -37,6 +45,10 @@ class TransferOrderApplicationSetting:
         register_dependency(IContactSweepInfrastructure, ContactSweepCommand)
         register_dependency(IPaymentOrderProcedureInfrastructure, PaymentOrderProcedureCommand)
         register_dependency(IMailServiceInfrastructure, MailServiceCommand)
+        register_dependency(IClaClientesQueryInfrastructure, ClaClientesQuery)
+        register_dependency(IPaymentInitiationSCommandInfrastructure, PaymentInitiationSCommand)
+        register_dependency(IPaymentExecutionServiceFeeQueryInfrasctucture, PaymentExecutionServiceFeeQuery)
+        register_dependency(IPaymentOrderCommandInfrastructure, PaymentOrderCommand)
 
         # Application
         register_dependency(ITransferOrderCaseApplication, TransferOrderCase)
