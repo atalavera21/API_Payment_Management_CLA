@@ -18,9 +18,9 @@ class ContactSweepCase(IContactSweepCaseApplication):
         self.__contact_sweep:IContactSweepInfrastructure = get_dependency(IContactSweepInfrastructure)
         self.__easy_response= EasyResponseHelper()
     
-    async def contact_sweep_phone_register(self, channelIdentification:Optional[str], messageIdentification:Optional[str], request: Optional[ContactSweepRegisterRequestEntity])->ResponseAdapter:
+    async def contact_sweep_phone_register(self, channelIdentification:Optional[str], messageIdentification:Optional[str], identificationForAccount:Optional[str], request: Optional[ContactSweepRegisterRequestEntity])->ResponseAdapter:
         try:
-            result: ContactSweepRegisterResponseEntity = await self.__contact_sweep.contact_sweep_phone_register(channelIdentification, messageIdentification, request)
+            result: ContactSweepRegisterResponseEntity = await self.__contact_sweep.contact_sweep_phone_register(channelIdentification, messageIdentification, identificationForAccount, request)
         except Exception as ex:
             raise Exception(f"Error al consultar el barrido :: {repr(ex)}")
         if result.RegisterContactSweepPhoneResponse is not None:

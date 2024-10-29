@@ -23,7 +23,7 @@ class ContactSweepCommand(IContactSweepInfrastructure):
         self.__builder_api_client:IHttpClientApplication = get_dependency(IHttpClientApplication)
         self.__base_uri_transf = os.environ.get("URI_BASE_TRANSF", "").rstrip('/')
     
-    async def contact_sweep_phone_register(self, channelIdentification:Optional[str], messageIdentification:Optional[str], request: ContactSweepRegisterRequestEntity)->ContactSweepRegisterResponseEntity:
+    async def contact_sweep_phone_register(self, channelIdentification:Optional[str], messageIdentification:Optional[str], identificationForAccount:Optional[str], request: ContactSweepRegisterRequestEntity)->ContactSweepRegisterResponseEntity:
         consulta_base_uri = os.environ.get("URI_TRANSF_CONSULTA", "").strip('/')
         consulta_register_uri = os.environ.get("URI_CONTACT_SWEEP_REGISTER", "").strip('/')
         full_uri = f"{self.__base_uri_transf}/{consulta_base_uri}/{consulta_register_uri}"
@@ -34,7 +34,8 @@ class ContactSweepCommand(IContactSweepInfrastructure):
         
         self.__builder_api_client.headers({
             "channelIdentification": channelIdentification,
-            "messageIdentification": messageIdentification
+            "messageIdentification": messageIdentification,
+            "identificationForAccount" : identificationForAccount
         })
         
         try:
