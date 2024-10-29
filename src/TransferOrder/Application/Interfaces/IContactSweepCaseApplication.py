@@ -7,7 +7,7 @@ from TransferOrder.Application.Adapters.ResponseAdapter import ResponseAdapter
 
 class IContactSweepCaseApplication(ABC):
     @abstractmethod
-    async def contact_sweep_phone_register(self, channelIdentification:Optional[str], messageIdentification:Optional[str], request: Optional[ContactSweepRegisterRequestEntity])->ResponseAdapter:
+    async def contact_sweep_phone_register(self, channelIdentification:Optional[str], messageIdentification:Optional[str], identificationForAccount:Optional[str], request: Optional[ContactSweepRegisterRequestEntity])->ResponseAdapter:
         pass
     
     @abstractmethod

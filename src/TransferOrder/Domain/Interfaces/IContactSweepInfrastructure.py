@@ -9,7 +9,7 @@ from TransferOrder.Domain.Entity.ContactSweep.ContactSweepControlResponseEntity 
 
 class IContactSweepInfrastructure(ABC):
     @abstractmethod
-    async def contact_sweep_phone_register(self, channelIdentification:Optional[str], messageIdentification:Optional[str], request: ContactSweepRegisterRequestEntity)->ContactSweepRegisterResponseEntity:
+    async def contact_sweep_phone_register(self, channelIdentification:Optional[str], messageIdentification:Optional[str], identificationForAccount:Optional[str], request: ContactSweepRegisterRequestEntity)->ContactSweepRegisterResponseEntity:
         pass
     
     @abstractmethod

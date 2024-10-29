@@ -28,6 +28,7 @@ Logger.addHandler(console_handler)
 async def register_phone(
     channelIdentification: Optional[str] = Header(None),
     messageIdentification: Optional[str] = Header(None),
+    identificationForAccount: Optional[str] = Header(None),
     request: Optional[ContactSweepRegisterRequestEntity] = Body(None)
 ):
     try:
@@ -35,7 +36,7 @@ async def register_phone(
         id_tracker = await tracker.open_log("/contact-sweep/phone/register","post",json.dumps(request.model_dump()) if request else None)
     
         data: IContactSweepCaseApplication = get_dependency(IContactSweepCaseApplication)
-        response:ResponseAdapter = await data.contact_sweep_phone_register(channelIdentification, messageIdentification, request)
+        response:ResponseAdapter = await data.contact_sweep_phone_register(channelIdentification, messageIdentification, identificationForAccount, request)
         await tracker.close_log(id_tracker, json.dumps(response.data))
         return JSONResponse(
             status_code=response.status,
