@@ -48,7 +48,7 @@ async def register_phone(
         Logger.error(track.replace('\n',' ').strip())
         return JSONResponse(
             status_code=500,
-            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Ocurrió el siguiente error: "+ str(ex)))
+            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Se ha producido un error inesperado, intente de nuevo mas tarde."))
         )
 
 @ContactSweepController.patch("/contact-sweep/account/update", response_model=ResponseAdapter)
@@ -75,7 +75,7 @@ async def update_account(
         Logger.error(track.replace('\n',' ').strip())
         return JSONResponse(
             status_code=500,
-            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Ocurrió el siguiente error: "+ str(ex)))
+            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Se ha producido un error inesperado, intente de nuevo mas tarde."))
         )
 
 @ContactSweepController.patch("/contact-sweep/phone/control", response_model=ResponseAdapter)
@@ -101,5 +101,5 @@ async def control_phone(
         Logger.error(track.replace('\n',' ').strip())
         return JSONResponse(
             status_code=500,
-            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Ocurrió el siguiente error: "+ str(ex)))
+            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Se ha producido un error inesperado, intente de nuevo mas tarde."))
         )
