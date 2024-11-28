@@ -7,3 +7,8 @@ class LoggerEmitterEntity(BaseModel):
     debtorId: Optional[str] | None
     cJsonRequest: Optional[str] | None
     cJsonResponse: Optional[str] | None
+    
+class LoggerEmitterMailDataEntity(BaseModel):
+    id_corebank_user: int
+    reference_transaction_id: str
+    corebank_user_email: str

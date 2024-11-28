@@ -20,9 +20,13 @@ class Transaction(BaseModel):
 class MoneyTransferInstruction(BaseModel):
     MoneyTransferInstructionAmount: Optional[Amount]
 
+class PartyReference(BaseModel):
+    Identification: Optional[int]
+
 class CreateExternalTransfers(BaseModel):
     Debtor: Optional[Debtor]
     Transaction: Optional[Transaction]
+    PartyReference: Optional[PartyReference]
     MoneyTransferInstruction: Optional[MoneyTransferInstruction]
     CurrencyInternalIdentifier: Optional[int]
 

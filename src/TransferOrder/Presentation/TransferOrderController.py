@@ -71,7 +71,7 @@ async def get_data_transf(
         Logger.error(track.replace('\n',' ').strip())
         return JSONResponse(
             status_code=500,
-            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Ocurrió el siguiente error: "+ str(ex)))
+            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Se ha producido un error inesperado, intente de nuevo mas tarde."))
         )
 
 @TransferOrderController.post("/contact-sweep/evaluate",response_model=ResponseAdapter)
@@ -100,7 +100,7 @@ async def consulta_de_barrido(
         Logger.error(track.replace('\n',' ').strip())
         return JSONResponse(
             status_code=500,
-            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Ocurrió el siguiente error: "+ str(ex)))
+            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Se ha producido un error inesperado, intente de nuevo mas tarde."))
         )
         
 @TransferOrderController.post("/external-transfers/create",response_model=ResponseAdapter)
@@ -118,6 +118,7 @@ async def register_commissions_cla(
 
         data:ITransferOrderCaseApplication = get_dependency(ITransferOrderCaseApplication)
         response:ResponseAdapter = await data.create_transfer_order(channelIdentification,messageIdentification,request)
+        await tracker.close_log(id_tracker, json.dumps(response.data))
         return JSONResponse(
             status_code=response.status,
             content=jsonable_encoder(response.data if response.data else response.dict())
@@ -128,6 +129,6 @@ async def register_commissions_cla(
         Logger.error(track.replace('\n',' ').strip())
         return JSONResponse(
             status_code=500,
-            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Ocurrió el siguiente error: "+ str(ex)))
+            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Se ha producido un error inesperado, intente de nuevo mas tarde."))
         )
         # return JSONResponse(status_code=500,content=jsonable_encoder(EasyResponse.EasyBianErrorRespond("99",str(ex))))

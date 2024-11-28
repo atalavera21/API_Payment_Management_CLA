@@ -3,6 +3,8 @@ from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from Core.Application.Interfaces.ILoggerApplication import ILoggerApplication as IMainLoggerApplication
 
+from TransferOrder.Application.Helpers.GetTransferDataHelper import GetTransferDataHelper
+from TransferOrder.Domain.Interfaces.IClaClientesQueryInfrastructure import IClaClientesQueryInfrastructure
 from TransferOrder.Domain.Interfaces.ITransferOrderInfrastructure import ITransferOrderInfrastructure
 from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepRequestEntity import ContactSweepRequestEntity
 from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepResponseEntity import ContactSweepResponseEntity, EvaluateContactSweepResponse, ContactListItem, Contact, BankingServiceDetail, CreditorAgent as CreditorAgentContactSweep, FinancialInstitution as FinancialInstitutionContactSweep
@@ -23,6 +25,7 @@ from TransferOrder.Domain.Entity.CreateTransferOrder.ConceptDetailsEntity import
 
 from datetime import datetime
 from typing import Optional
+from decimal import Decimal
 
 import json
 import os
@@ -37,6 +40,9 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         self.__base_uri_consulta = os.environ.get("URI_BASE", "").rstrip('/')
         self.__base_uri_transf = os.environ.get("URI_BASE_TRANSF", "").rstrip('/')
         self.__common_helper = CreateOrdenHelper()
+        self.__get_transfer_data_helper = GetTransferDataHelper()
+        
+        self.__call_cla_clientes_query: HttpResponseEntity = get_dependency(IClaClientesQueryInfrastructure)
         
     logging.basicConfig(level=logging.INFO)
     
@@ -55,7 +61,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 EvaluateContactSweepResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Los siguientes campos no pueden ir vacios: {datos_vacios}"
+                    message=f"Los siguientes campos no pueden ir vacíos: {datos_vacios}"
                 )]
             )
         
@@ -91,8 +97,13 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             
             result: HttpResponseEntity = await self.__builder_api_client.post(request_body)
         except Exception as ex:
-            
-            raise Exception(f"Error al consultar servidor :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar el servidor"
+                )]
+            )
         
         if "errors" in result.Content:
             error_list = result.Content["errors"]
@@ -134,16 +145,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         
     async def get_transfer_order_data(self, request_data:GetDataTransferEntity) -> GetOrderDataResponseEntity:
         
-        datos_vacios = request_data.validate_empty_fields()
         
-        if datos_vacios:
-            return GetOrderDataResponseEntity(
-                RetrieveExternalTransfersResponse=None,
-                errors=[FieldErrorEntity(
-                    status_code="400",
-                    message=f"Los siguiente campos no pueden estar vacios {datos_vacios}"
-                )]
-            )
         
         consulta_cliente_uri = os.environ.get("URI_CONSULTA_CLIENTE", "").strip('/')
         consulta_cliente_full_uri = f"{self.__base_uri_consulta}/{consulta_cliente_uri}"
@@ -154,45 +156,83 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                 "idTipoDocumento": request_data.typeOfIdentification,
                                                                 "cDocumento": request_data.identityCardNumber,
                                                                 "idUsuario": 0,
-                                                                "idSectorEconomico": 0
+                                                                "idSectorEconomico": 0,
+                                                                "isNotCalledByCplx": True
                                                             }).get()
         except Exception as ex:
-            raise Exception(f"Error al consultar datos del cliente :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar los datos del cliente"
+                )]
+            )
+
+        # ========================================================
+        # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
+        # ========================================================
+       
+        # print("------------------------------------------")
+        # print(f"""
+        # consulta response:
+        # {str(consulta_cliente_data.Content).replace("None","null")}
+        # """)
+        # print("------------------------------------------")
+
+        if isinstance(consulta_cliente_data.Content.get("data"), dict) and not consulta_cliente_data.Content["data"] or consulta_cliente_data.Content.get('errors'):
+            return GetOrderDataResponseEntity(
+                RetrieveExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Datos del cliente no encontrados"
+                )]
+            )
+
+        consulta_cliente_formatted = self.__get_transfer_data_helper.ReplaceEmptyStringsWithNulls(consulta_cliente_data.Content.get('data'))
         
-        def validarSegundoNombreExiste(primer_nombre:Optional[str], segundo_nombre:Optional[str]) -> Optional[str]:
-            if primer_nombre == "" and segundo_nombre == "":
-                return "" 
-            
-            if segundo_nombre == "":
-                return primer_nombre
-            
-            return f"{primer_nombre} {segundo_nombre}"
+        canal_operacion = self.__common_helper.convertirModalidadACanalCLA(request_data.identificationOrContactInformation)
         
-        def convertirModalidadACanalCLA(modalidad:str) -> Optional[str]:
-            if modalidad == 2:
-                return '52'
-            elif modalidad == 1:
-                return '90'
-            else:
-                raise Exception("La modalidad debe ser CCI(1) o Interoperabilidad(2)")
+        datos_debtor = consulta_cliente_formatted
         
-        canal_operacion = convertirModalidadACanalCLA(request_data.identificationOrContactInformation)
-        
-        datos_debtor = consulta_cliente_data.Content["data"]
-        debtor_full_nombre = f"{datos_debtor['cApellPaterno']} {datos_debtor['cApellMaterno']} {validarSegundoNombreExiste(datos_debtor['cPrimerNombre'], datos_debtor['cSegundoNombre'])}"
         contexto_transf = os.environ.get("URI_TRANSF_CONSULTA", "").strip('/')
 
-        tipo_persona = "N" if request_data.personTypeIdentifier == 1 else "J" # REFACTOR SOLO 1 O 2
+        tipo_persona = self.__common_helper.ConvertPersonTypeIdToString(request_data.personTypeIdentifier)
         
-        numero_celular_creditor = ""
-        numero_CCI_creditor = ""
-        if request_data.identificationOrContactInformation == 2:
-            numero_celular_creditor = request_data.identificationOrContactValue
-            numero_CCI_creditor = f"{request_data.financialInstitutionIdentification[1:]}99999999999999999"
-        else:
-            numero_celular_creditor = "999999999"
-            numero_CCI_creditor = request_data.identificationOrContactValue
-            
+        if tipo_persona == None:
+            return GetOrderDataResponseEntity(
+                RetrieveExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Ingrese un tipo de persona válido"
+                )]
+            )
+        
+        mobile_cci = self.__common_helper.FormatCreditorMobileNumberAndCCI(request_data.identificationOrContactInformation,request_data.financialInstitutionIdentification,request_data.identificationOrContactValue)
+
+        if mobile_cci == None:
+            return GetOrderDataResponseEntity(
+                RetrieveExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Ingrese un tipo de modalidad válido"
+                )]
+            )
+
+        debtor_natural_full_name = f"{datos_debtor.get('cApellPaterno','')} {datos_debtor.get('cApellMaterno','')} {self.__common_helper.validarSegundoNombreExiste(datos_debtor.get('cPrimerNombre',''), datos_debtor.get('cSegundoNombre',''))}"
+        debtor_legal_full_name = f"{datos_debtor.get('cNombreRepresentante','')}"
+        debtor_address = self.__common_helper.RemoveAccents(datos_debtor.get('cDireccionDomicilio', ''))
+        debtor_nombre = self.__common_helper.SetDebtorName(request_data.typeOfIdentification,debtor_natural_full_name,debtor_legal_full_name)
+        debtor_full_nombre = debtor_nombre.replace("None","").strip()
+        
+        debtor_address_formatted = self.__common_helper.AcortarDireccion(debtor_address) 
+        if debtor_full_nombre == None:
+            return GetOrderDataResponseEntity(
+                RetrieveExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Tipo de documento no válido"
+                )]
+            )
         serviceRequest = {
             "RetrieveExternalTransfers": {
                 "DebtorAgent": {
@@ -202,19 +242,19 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "Debtor": {
                     "PersonName": {
-                        "FullName": f"{debtor_full_nombre if debtor_full_nombre != '' else None}"
+                        "FullName": f"{debtor_full_nombre if debtor_full_nombre != None else None}"
                     },
                     "PersonIdentification": {
-                        "PersonType": f"{tipo_persona if tipo_persona != '' else None}",
-                        "TypeOfIdentification": f"{request_data.typeOfIdentification if request_data.typeOfIdentification != '' else None}",
-                        "IdentityCardNumber": f"{request_data.identityCardNumber if request_data.identityCardNumber != '' else None}"
+                        "PersonType": f"{tipo_persona if tipo_persona != None else None}",
+                        "TypeOfIdentification": f"{request_data.typeOfIdentification if request_data.typeOfIdentification != None else None}",
+                        "IdentityCardNumber": f"{request_data.identityCardNumber if request_data.identityCardNumber != None else None}"
                     },
                     "Contact": {
                         "PhoneNumber": None,
-                        "MobileNumber": f"{datos_debtor.get('cTelefono') if datos_debtor.get('cTelefono') != '' else '999999999'}"
+                        "MobileNumber": None
                     },
                     "Location": {
-                        "Address": f"{datos_debtor.get('cDireccionDomicilio') if datos_debtor.get('cDireccionDomicilio') != '' else None}"
+                        "Address": f"{debtor_address_formatted if debtor_address_formatted is not None else None}"
                     }
                 },
                 "CreditorAgent": {
@@ -229,10 +269,10 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     },
                     "Contact": {
                         "PhoneNumber": None,
-                        "MobileNumber": f"{numero_celular_creditor if numero_celular_creditor != '' else None}"
+                        "MobileNumber": f"{mobile_cci.numero_celular_creditor if mobile_cci.numero_celular_creditor != None else None}"
                     },
                     "Account": {
-                        "CCIIdentification": f"{numero_CCI_creditor if numero_CCI_creditor != '' else None}"
+                        "CCIIdentification": f"{mobile_cci.numero_CCI_creditor if mobile_cci.numero_CCI_creditor != None else None}"
                     }
                 },
                 "Transaction": {
@@ -240,7 +280,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     "ProxyValue": None,
                     "ProxyType": None,
                     "Channel": {
-                        "ChannelReference": f"{canal_operacion if canal_operacion != '' else None}"
+                        "ChannelReference": f"{canal_operacion if canal_operacion != None else None}"
                     },
                     "CurrencyDetails": {
                         "CurrencyInternalIdentifier": f"{request_data.currencyInternalIdentifier if request_data.currencyInternalIdentifier != None else None}"
@@ -251,13 +291,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
 
         consulta_endpoint = os.environ.get("URI_TRANSF_CONSULTA_RETRIEVE", "").strip('/')
         consulta_transf_full_uri = f"{self.__base_uri_transf}/{contexto_transf}/{consulta_endpoint}"
-
-        print("--------------------------------------")
-        print(serviceRequest)
-        print("--------------------------------------")
         
         try:
-            
             headers = {}
             if request_data.channelIdentification is not None:
                 headers["channelIdentification"] = request_data.channelIdentification
@@ -268,10 +303,29 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                                     ).headers(headers
                                                                                     ).post(body=serviceRequest)
         except Exception as ex:
-            raise Exception(f"Error al consultar servicio de consulta recurso transferencia :: {str(ex)}")
-        print("--------------------------------------")
-        print(consulta_transf_data.Content)
-        print("--------------------------------------")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar servicio de consulta recurso transferencia"
+                )]
+            )
+        
+        # ========================================================
+        # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
+        # ========================================================
+       
+        print("------------------------------------------")
+        print(f"""
+        consulta request:
+        {str(serviceRequest).replace("None","null")}
+        """)
+        print(f"""
+        consulta response:
+        {str(consulta_transf_data.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
+        
         if 'errors' in consulta_transf_data.Content:
             error_list = consulta_transf_data.Content["errors"]
             field_error_entities = [FieldErrorEntity(**error) for error in error_list]            
@@ -283,14 +337,14 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         
         creditor = Creditor(
             PartyIdentification=PartyIdentification(
-                IdentificationNumber=int(consulta_response["Creditor"]["PartyIdentification"]["Identification"]) if consulta_response["Creditor"]["PartyIdentification"]["Identification"] is not None else None,
+                IdentificationNumber=str(consulta_response["Creditor"]["PartyIdentification"]["Identification"]) if consulta_response["Creditor"]["PartyIdentification"]["Identification"] is not None else "99999999",
                 Name=consulta_response["Creditor"]["PartyIdentification"]["Name"] if consulta_response["Creditor"]["PartyIdentification"]["Name"] is not None else None 
             ),
             Account=Account(
                 CCIIdentification=consulta_response["Creditor"]["Account"]["CCIIdentification"] if consulta_response["Creditor"]["Account"]["CCIIdentification"] is not None else None
             ),
             PhoneAddress=PhoneAddress(
-                MobileNumber=consulta_response["Creditor"]["PhoneAddress"]["MobileNumber"] if consulta_response["Creditor"]["PhoneAddress"]["MobileNumber"] is not None else None
+                MobileNumber=consulta_response["Creditor"]["PhoneAddress"]["MobileNumber"] if consulta_response["Creditor"]["PhoneAddress"]["MobileNumber"] is None else None
             ),
             BankOperation=BankOperation(
                 CustomerIndicator= True if consulta_response["Transaction"]["SameCustomerFlag"] == 'M' else False
@@ -342,7 +396,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Los siguientes campos no pueden ir vacios {datos_vacios}"
+                    message=f"Los siguientes campos no pueden ir vacíos"
                 )]
             )
         
@@ -352,30 +406,62 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             consulta_request_data = await self.__mongo_main_logger.get_log_by_instructionId(str(messageIdentification))
             
         except Exception as ex:
-            raise Exception(f"Error al consultar trace de operacion consulta :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar trace de operacion consulta"
+                )]
+            )
         
-        json_consulta_request = json.loads(consulta_request_data["cJsonRequest"])
+        if consulta_request_data == None:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"No se encontro una consulta previa valida"
+                )]
+            )
         
-        print("-------------------------------------------")
-        print(json_consulta_request["cceTrace"])
-        print("-------------------------------------------")
+        json_consulta_request = json.loads(consulta_request_data.get('cJsonRequest'))
         
         try:
             consulta_transf_data = await self.__mongo_command.get_log(messageIdentification)
             
             consulta_transf_to_json_request = json.loads(consulta_transf_data.cJsonRequest)
-            json_consulta_transf_request = consulta_transf_to_json_request["RetrieveExternalTransfers"]
+            json_consulta_transf_request = consulta_transf_to_json_request.get('RetrieveExternalTransfers')
             
             consulta_transf_to_json_response = json.loads(consulta_transf_data.cJsonResponse)
-            json_consulta_transf_response = consulta_transf_to_json_response["RetrieveExternalTransfersResponse"]
+            json_consulta_transf_response = consulta_transf_to_json_response.get('RetrieveExternalTransfersResponse')
             
         except Exception as ex:
-            raise Exception(f"Error al consultar datos de consulta de transferencia :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar datos de consulta de transferencia"
+                )]
+            )
         
-        if not self.__common_helper.ValidateDebtorCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification):
-            raise Exception(f"Numero de CCI no es no corresponde al cliente originante")
+        if not self.__common_helper.ValidateDebtorCCI(json_consulta_transf_response.get('Debtor',{}).get('BankAccounts',''), request_data.Debtor.Account.CCIIdentification):
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Numero de CCI no corresponde al deudor"
+                )]
+            )
         
-        debtor_account = self.__common_helper.GetAccountByCCI(json_consulta_transf_response["Debtor"]["BankAccounts"], request_data.Debtor.Account.CCIIdentification)
+        if consulta_transf_to_json_request.get("Transaction", {}).get("Channel", {}).get("ChannelReference", "") == "52" and consulta_transf_to_json_request.get("Transaction", {}).get("CurrencyDetails", {}).get("CurrencyInternalIdentifier", "") == "2":
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"La modalidad Interoperabilidad no admite la moneda dólar"
+                )]
+            )
+        
+        debtor_account = self.__common_helper.GetAccountByCCI(json_consulta_transf_response.get('Debtor',{}).get('BankAccounts',''), request_data.Debtor.Account.CCIIdentification)
         
         uri_comisiones_cce_contexto = os.environ.get("URI_COMISIONES_CCE", "").strip('/')
         uri_comisiones_calculo = os.environ.get("URI_COMISIONES_CCE_CALCULAR", "").strip('/')
@@ -386,22 +472,27 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         creditor_entidad_destino = creditor_cci[:3]
         creditor_agencia_apertura = creditor_cci[3:6]
         
-        if consulta_transf_to_json_request["RetrieveExternalTransfers"]["Debtor"]["PersonIdentification"]["PersonType"] == "N":
-            tipo_persona_tipo = "NATURAL"
-            tipo_persona_id = 1
-        elif consulta_transf_to_json_request["RetrieveExternalTransfers"]["Debtor"]["PersonIdentification"]["PersonType"] == "J":
-            tipo_persona_tipo = "JURIDICA"
-            tipo_persona_id = 2
+        person_type = self.__common_helper.SetPersonType(consulta_transf_to_json_request["RetrieveExternalTransfers"]["Debtor"]["PersonIdentification"]["PersonType"])
         
-        channel_data = self.__common_helper.GetChannelNameById(channelIdentification)
-        channel_cce_id = self.__common_helper.ConvertIdChannelToCCE(channelIdentification)
-        
-        if channelIdentification is None:
+        if person_type is None:
             return CreateTransferOrderResponse(
                 CreateExternalTransfersResponse=None,
                 errors=[FieldErrorEntity(
                     status_code="400",
-                    message=f"Canal no valido"
+                    message=f"Debe enviar un tipo de persona válido"
+                )]
+            )
+
+        channel_data = self.__common_helper.GetChannelNameById(channelIdentification)
+        
+        cce_channel = self.__common_helper.ConvertModalityToCCEChannel(json_consulta_request["identificationOrContactInformation"])
+        
+        if cce_channel == None:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Modalidad no permitida"
                 )]
             )
         
@@ -415,11 +506,6 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     message=f"Identificador de moneda fuera de rango"
                 )]
             )
-        
-        if consulta_transf_to_json_request["RetrieveExternalTransfers"]["Transaction"]["Channel"]["ChannelReference"] == "52":
-            modalidad = ModalidadConsultaCCIEnum(2)
-        else:
-            modalidad = ModalidadConsultaCCIEnum(1)
         
         comision_request = {
             "ExecuteExternalTransfers": {
@@ -436,8 +522,8 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "PersonIdentification": {
                     "PersonType": {
-                        "PersonTypeValue": tipo_persona_tipo,
-                        "PersonTypeIdentifier": tipo_persona_id
+                        "PersonTypeValue": person_type.tipo_persona_tipo,
+                        "PersonTypeIdentifier": person_type.tipo_persona_id
                     }
                 },
                 "Location": {
@@ -461,7 +547,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "Product": {
                     "ProductIdentification": {
-                        "Identifier": debtor_account.ProductIdentification # consulta cuenta sistema
+                        "Identifier": debtor_account.ProductIdentification 
                     },
                     "Channel": {
                         "ChannelReference": None,
@@ -477,7 +563,7 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     }
                 },
                 "IdentificationOrContactInformation": {
-                    "Identification": modalidad.value
+                    "Identification": json_consulta_request["identificationOrContactInformation"]
                 }
             }
         }
@@ -491,7 +577,28 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                                }).post(body=comision_request)
             
         except Exception as ex:
-            raise Exception(f"Error al consultar datos de comisiones :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al consultar datos de comisiones"
+                )]
+            )
+       
+        #========================================================
+        # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
+        #========================================================
+       
+        print("------------------------------------------")
+        print(f"""
+        Comision request:
+        {str(comision_request).replace("None","null")}
+        """)
+        print(f"""
+        Comision response:
+        {str(comision_data.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
        
         if "errors" in comision_data.Content:
             error_list = comision_data.Content["errors"]
@@ -499,23 +606,76 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
             return CreateTransferOrderResponse(CreateExternalTransfersResponse=None,errors=field_error_entities)
 
         concept_details:ConceptDetailsEntity = self.__common_helper.GetCreditorEntityCommissions(comision_data.Content["ExecuteExternalTransfersResponse"]["ConceptDetails"])
+        if concept_details.cce_commission == None:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Tarifa de CCE no encontrada"
+                )]
+            )
+        
         plaza_definition = self.__common_helper.ConvertNameToCode(concept_details.cce_commission)
         concept_details.model_dump(exclude_none=True)
         flag_mismo_cliente = json_consulta_transf_response["Transaction"]["SameCustomerFlag"]
-        codigo_entidad_destino = json_consulta_transf_request["CreditorAgent"]["FinancialInstitution"]["Identification"]
-        itf_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)
+        accrued_fee_amount = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]),2)
         cce_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["CreditorAgent"]["Commission"]["Amount"]["Value"]),2)
         cla_commission_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["DebtorAgent"]["Commission"]["Amount"]["Value"]),2)
+        itf_value = round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)
+    
+        if flag_mismo_cliente == "M":
+            itf_value = 0.00
+            
+        monto_total_debitado_cliente = round(float(itf_value + round(float(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value),2) + accrued_fee_amount),2)
+        if monto_total_debitado_cliente != request_data.Transaction.Amount.Value:
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"El monto total a transferir es incorrecto"
+                )]
+            )
+        
+        if (round(float(accrued_fee_amount + itf_value),2)) != round(float(request_data.Transaction.Commission.Amount.Value),2):
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"El monto de la comisión es incorrecto"
+                )]
+            )
+            
+        #========================================================
+        # EXTRAE IDS CORRESPONDIENTE A CADA CONCEPTO, REFACTORIZAR
+        #========================================================
+            
+        cce_commission_id = self.__common_helper.ExtractCCECommissionId(concept_details)
+        cla_commission_id = self.__common_helper.ExtractCLACommissionId(concept_details)
+        itf_id = self.__common_helper.ExtractItfId(concept_details)
         
         concept_details_list = self.__common_helper.PopulateCommissionEntity(concept_details,itf_value,cce_commission_value,cla_commission_value)
 
-        valor_comision_cce = next((item['Commission']['Amount']['Value'] for item in concept_details_list if item['ConceptTypeIdentifier'] == 117),None)
+        valor_comision_cce = next((item['Commission']['Amount']['Value'] for item in concept_details_list if item['ConceptTypeIdentifier'] == int(cce_commission_id)),None)
+
+        if not all (c in "0123456789abcdefABCDEF" for c in json_consulta_request["messageIdentification"]):
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Traza de consulta inválida, debe contener valores hexadecimales"
+                )]
+            )
+
+        trace_encoded = self.__common_helper.ConvertToNumericStringTrace(json_consulta_request["messageIdentification"])
 
         create_transfer_order_request = {
             "CreateExternalTransfers": {
+                "PartyReference": {
+                    "Identification": request_data.PartyReference.Identification  
+                },
                 "Transaction": {
                     "MessageTypeId": "0200", 
-                    "TransactionReference": "123123", #VALIDAR
+                    "TransactionReference": trace_encoded,
                     "ReferenceTransactionId": json_consulta_transf_response["Transaction"]["InstructionIdentification"],
                     "Type": "320", 
                     "ApplicationCriteria": plaza_definition,
@@ -532,19 +692,19 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                     "YearOfThePayment": None
                 },
                 "Channel": {
-                    "ChannelReference": channel_cce_id # 52 intero - 90 ventanilla
+                    "ChannelReference": cce_channel 
                 },
                 "ConceptDetails": concept_details_list,
                 "Amount": {
-                    "Value": str(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value) # monto transaccion
+                    "Value": str(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value)
                 },
-                "CurrencyDetails": { # datos moneda
+                "CurrencyDetails": { 
                     "CurrencyInternalIdentifier": moneda_data.CurrencyInternalIdentifier,
                     "CurrencyCodeIdentifier": moneda_data.CurrencyCodeIdentifier,
                     "CurrencyCode": moneda_data.CurrencyCode,
                     "CurrencyName": moneda_data.CurrencyName
                 },
-                "Commission": { ## comisione CCE
+                "Commission": { 
                     "Code": concept_details.cce_commission.ConceptName.replace(" ",""),
                     "Amount": {
                         "Value": str(valor_comision_cce)
@@ -552,31 +712,31 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                 },
                 "CreditorAgent": {
                     "FinancialInstitution": {
-                        "Identification": codigo_entidad_destino ## entidad destino
+                        "Identification": f"0{creditor_entidad_destino}"
                     }
                 },
-                "Creditor": { # consulta datos
-                    "CreditCard": None, # Opcional
+                "Creditor": { 
+                    "CreditCard": None,
                     "PersonName": {
                         "FullName": json_consulta_transf_response["Creditor"]["PartyIdentification"]["Name"]
                     },
                     "Location": {
-                        "Address": json_consulta_transf_response["Creditor"]["Address"]["AddressLine"] if json_consulta_transf_response["Creditor"]["Address"]["AddressLine"] else "SIN DIRECCION"
+                        "Address": json_consulta_transf_response["Creditor"]["Address"]["AddressLine"]
                     },
                     "Contact": {
                         "PhoneNumber": None,
                         "MobileNumber": json_consulta_transf_request["Creditor"]["Contact"]["MobileNumber"]
                     },
                     "Account": {
-                        "CCIIdentification": json_consulta_transf_request["Creditor"]["Account"]["CCIIdentification"]
+                        "CCIIdentification": creditor_cci # json_consulta_transf_request["Creditor"]["Account"]["CCIIdentification"] # creditor_cci
                     }
                 },
                 "DebtorAgent": {
                     "FinancialInstitution": {
-                        "Identification": "0849" # Estatico
+                        "Identification": "0849"
                     }
                 },
-                "Debtor": { # consulta datos
+                "Debtor": {
                     "PersonName": {
                         "FullName": json_consulta_transf_request["Debtor"]["PersonName"]["FullName"]
                     },
@@ -593,11 +753,12 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                         "Address": json_consulta_transf_request["Debtor"]["Location"]["Address"] if json_consulta_transf_request["Debtor"]["Location"]["Address"] or not None else None 
                     },
                     "Account": {
-                        "CCIIdentification": request_data.Debtor.Account.CCIIdentification #Opcional
+                        "CCIIdentification": request_data.Debtor.Account.CCIIdentification
                     }
                 }
             }
         }
+        
         orden_base_uri = os.environ.get("URI_TRANFS_ORDEN", "").strip('/')
         orden_uri = os.environ.get("URI_TRANFS_ORDEN_CREATE", "").strip('/')
         
@@ -610,39 +771,66 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
                                                                         "messageIdentification": json_consulta_request["cceTrace"]
                                                                     }).post(body=create_transfer_order_request)
         except Exception as ex:
-            raise Exception(f"Error al crear la orden de transferencia :: {str(ex)}")
+            return CreateTransferOrderResponse(
+                CreateExternalTransfersResponse=None,
+                errors=[FieldErrorEntity(
+                    status_code="400",
+                    message=f"Error al crear la orden de transferencia"
+                )]
+            )
+
+        #========================================================
+        # IMPRIME DATOS PARA MOTIVOS DE PRUEBAS - RETIRAR CUANDO PASE A QA
+        #========================================================
+
+        print("------------------------------------------")
+        print(f"""
+        Orden request:
+        {str(create_transfer_order_request).replace("None","null")}
+        """)
+        print(f"""
+        Orden response:
+        {str(generar_orden_response.Content).replace("None","null")}
+        """)
+        print("------------------------------------------")
 
         if 'errors' in generar_orden_response.Content:
             error_list = generar_orden_response.Content["errors"]
             field_error_entities = [FieldErrorEntity(**error) for error in error_list]            
             return CreateTransferOrderResponse(CreateExternalTransfersResponse=None,errors=field_error_entities)
         
-        try:
-            order_mongo_id = await self.__mongo_command.get_id_log_by_parentId(consulta_transf_data.idLogger)
+        # try:
+        #     order_mongo_id = await self.__mongo_command.get_id_log_by_parentId(consulta_transf_data.idLogger)
             
-        except Exception as ex:
-            raise Exception(f"Error al consultar base de datos :: {str(ex)}")
+        # except Exception as ex:
+        #     return CreateTransferOrderResponse(
+        #         CreateExternalTransfersResponse=None,
+        #         errors=[FieldErrorEntity(
+        #             status_code="400",
+        #             message=f"Error al consultar base de datos :: {str(ex)}"
+        #         )]
+        #     )
 
         orden_generada_res = generar_orden_response.Content["CreateExternalTransfersResponse"]
 
-        account_balance = [Balance(
+        account_balance = [Balance( # capa de sistema regresando datos en otro orden
             BalanceType=item["BalanceType"],
             BalanceAmount=item["BalanceAmount"]
         ) for item in orden_generada_res["AccountBalances"]]
 
-        monto_debitado_cliente = request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value + comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]
-
         money_transf_instruction = MoneyTransferInstruction(
             MoneyTransferInstructionAmount=MoneyTransferInstructionAmount(
-                Value=monto_debitado_cliente
+                Value=monto_total_debitado_cliente
             ),
             Commission=Commission(
                 Amount=CommissionAmount(
-                    Value=round(float(round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["AccruedFeeAmount"]),2) - round(float(comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]),2)),2)
+                    Value=accrued_fee_amount
                 )
             ),
-            TransactionTax=comision_data.Content["ExecuteExternalTransfersResponse"]["TransactionTax"]
+            TransactionTax=itf_value
         )
+        
+        # decimal_value = Decimal(str(request_data.MoneyTransferInstruction.MoneyTransferInstructionAmount.Value))
         
         money_transfer_transaction = MoneyTransferTransaction(
             MoneyTransferTransactionAmount=MoneyTransferTransactionAmount(
@@ -654,13 +842,12 @@ class TransferOrderCommand (ITransferOrderInfrastructure):
         response_time = orden_generada_res["Transaction"]["ResponseTime"]
 
         datetime_str = f"{response_date} {response_time}"
-        datetime_obj = datetime.strptime(datetime_str, "%m/%d/%Y %H:%M")
+        datetime_obj = datetime.strptime(datetime_str, "%m/%d/%Y %H:%M:%S.%f")
 
         formatted_datetime = datetime_obj.strftime("%Y-%m-%dT%H:%M:%SZ")
-
         response_data = CreateExternalTransfersResponse(
             ResponseCode=orden_generada_res["Transaction"]["ResponseCode"],
-            InstructionIdentification=str(order_mongo_id),
+            InstructionIdentification=orden_generada_res.get('Transaction').get('InstructionIdentification'),
             TransactionDateTime=formatted_datetime if formatted_datetime is not None else "",
             AccountBalances=account_balance,
             MoneyTransferInstruction=money_transf_instruction,
