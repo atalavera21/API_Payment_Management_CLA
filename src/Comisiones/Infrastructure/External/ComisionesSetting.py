@@ -1,4 +1,5 @@
 from enum import Enum
+import os
 
  #BIANAPI 4 Calcular conexion
  ##########################################################
@@ -17,3 +18,5 @@ class ComisionesSetting(str, Enum):
       #BIANAPI 6 Listar conexion
  ########################################################## 
     URL_COMISIONES_LISTAR:str = "http://localhost:5234/payment-execution-s/v1.0/service-fees/internal-transfers/retrieve" 
+    
+    URI_BASE: str = os.environ.get("URI_BASE")
