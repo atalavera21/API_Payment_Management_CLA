@@ -470,7 +470,8 @@ class CommissionCommand (ICommissionInfrastructure):
                         ConceptDescription=item["ConceptDescription"],
                         FinancialInstitution=ExecuteFinancialInstitutionEntity(
                             Identification=item["FinancialInstitution"]["Identification"],
-                            Name=item["FinancialInstitution"]["Name"]
+                            Name=item["FinancialInstitution"]["Name"],
+                            ShortName=item["FinancialInstitution"]["ShortName"]
                         ),
                         Commission=ExecuteCommissionEntity(
                             Amount=ExecuteAmountEntity(
