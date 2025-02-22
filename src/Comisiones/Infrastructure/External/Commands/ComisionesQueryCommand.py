@@ -1,4 +1,4 @@
-from Comisiones.Domain.Entity.Calcular.CalcularQueryDataEntity import ServiceFeesInternalTransfersModels
+from Comisiones.Domain.Entity.Calcular.CalcularQueryDataEntity import CalculateCommissionIndentifierAdapter
 from Comisiones.Domain.Entity.Calcular.ExecuteInternalTransfersResponse import CommissionCalculateAdapter
 
 from Comisiones.Domain.Entity.Registrar.RegistrarQueryDataEntity import RegisterServiceFeesInternalTransfers

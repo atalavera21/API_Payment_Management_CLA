@@ -1,10 +1,9 @@
-from Comisiones.Domain.Entity.Calcular.CalcularQueryDataEntity import ServiceFeesInternalTransfersModels  
+from Comisiones.Domain.Entity.Calcular.CalcularQueryDataEntity import CalculateCommissionIndentifierAdapter  
 from Comisiones.Application.Interfaces.IComisionQueryCaseApplication import IComisionesQueryCaseApplication 
 from Comisiones.Domain.Entity.Registrar.RegistrarQueryDataEntity import RequestBody 
 from Comisiones.Application.Interfaces.IComisionQueryCaseApplication import IComisionesQueryCaseApplication 
 from Comisiones.Domain.Entity.Listar.ListarQueryDataEntity import CommisionIdentifierAdapter  
 from Comisiones.Domain.Entity.Actualizar.ActualizarQueryDataEntity import REQUEST_UpdateServiceFeesInternalTransfers
-from fastapi import  Path, Body, Depends
 
 
 from Core.Application.Helpers.EasyResponseHelper import EasyResponseHelper
@@ -12,7 +11,7 @@ from Core.Domain.Commons.DependencyContainer import get_dependency
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
-from fastapi import Query, Header
+from fastapi import Query, Header, Body, Depends, Response
 import traceback
 import logging 
 from typing import Optional
@@ -33,13 +32,18 @@ Logger.addHandler(console_handler)
 async def execute_service_fees_internal_transfers(
     channelIdentification: str = Header(...),
     messageIdentification: str = Header(...),
-    request: ServiceFeesInternalTransfersModels.CalculateCommissionIndentifierAdapter = Body(...)):
+    customerIndicator: bool = Query(None),
+    request: CalculateCommissionIndentifierAdapter = Body(...)):
     try:
         comisionesQuery:IComisionesQueryCaseApplication = get_dependency(IComisionesQueryCaseApplication)
-        responseApp = await comisionesQuery.post_comision_calcular(channelIdentification, messageIdentification, request)
+        responseApp = await comisionesQuery.post_comision_calcular(channelIdentification, messageIdentification, customerIndicator, request)
+        
+        if responseApp.statusCode == 204:
+            return Response(status_code=responseApp.statusCode)
+        
         return JSONResponse(
-            status_code=responseApp.status,
-            content=jsonable_encoder(responseApp.data)
+            status_code=responseApp.statusCode,
+            content=jsonable_encoder(responseApp, exclude_none=True)
         )
 
     except Exception as ex:
@@ -47,7 +51,7 @@ async def execute_service_fees_internal_transfers(
         Logger.error(track.replace('\n',' ').strip())
         return JSONResponse(
             status_code=500,
-            content=jsonable_encoder(EasyResponse.EasyErrorRespond("500","Ocurrió el siguiente error: "+ str(ex)))
+            content=jsonable_encoder(EasyResponse.EasyErrorRespond("500","Ocurrió el siguiente error: "+ str(ex)), exclude_none=True)
         ) 
     
      

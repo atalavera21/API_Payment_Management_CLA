@@ -4,8 +4,9 @@ from Comisiones.Domain.Entity.Registrar.RegExecuteInternalTransfersResponse impo
 from Comisiones.Domain.Entity.Actualizar.ActExecuteInternalTransfersResponse import ActExecuteInternalTransfersResponse
 from Comisiones.Domain.Entity.Listar.ListExecuteInternalTransfersResponse import ListExecuteInternalTransfersResponse 
 from Comisiones.Domain.Entity.Listar.ListarQueryDataEntity import  CommisionIdentifierAdapter
+from Comisiones.Domain.Entity.Calcular.CalcularQueryDataEntity import CalculateCommissionIndentifierAdapter  
 from Comisiones.Domain.Entity.Actualizar.ActualizarQueryDataEntity import *
-
+from typing import Optional
 
 
 class IComisionesQueryCaseApplication(ABC):
@@ -13,7 +14,7 @@ class IComisionesQueryCaseApplication(ABC):
     #BIANAPI 4 Calcular
  ##########################################################
     @abstractmethod
-    async def post_comision_calcular(self, channelIdentification: str, messageIdentification: str, body)->CommissionCalculateAdapter:
+    async def post_comision_calcular(self, channelIdentification: str, messageIdentification: str, customerIndicator: Optional[bool], body: CalculateCommissionIndentifierAdapter) -> CommissionCalculateAdapter:
         pass
 ##########################################################
 

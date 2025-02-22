@@ -14,6 +14,7 @@ class AgentCommissionEntity(BaseModel):
 class ExecuteFinancialInstitutionEntity(BaseModel):
     Identification: int
     Name: str
+    ShortName: str
 
 class ChargeBearerEntity(BaseModel):
     BorneByDebtorAgent: bool
