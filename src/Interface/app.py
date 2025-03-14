@@ -13,6 +13,11 @@ from Core.Application.Adpaters.ResponseAdapter import ResponseAdapter
 from Core.Application.CoreApplicationSetting import CoreApplicationSetting
 from Core.Application.Helpers.EasyResponseHelper import EasyResponseHelper
 
+from CronJob.Application.CronJobApplicationSetting import CronJobApplicationSetting
+from CronJob.Application.Interfaces import ICronJobApplication
+from Core.Domain.Commons.DependencyContainer import get_dependency
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Query
 import uvicorn
 
@@ -23,6 +28,16 @@ CoreApplicationSetting()
 app = FastAPI(docs_url="/docs/openapi", redoc_url="/docs/reopenapi")
 app.title = "Microintegrator-Small-ERP"
 app.version = "1.0"
+
+#Add CronJob
+CronJobApplicationSetting()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    cronJob: ICronJobApplication = get_dependency(ICronJobApplication)
+    await cronJob.add_loop_jobs()
+    yield
+
+app.router.lifespan_context = lifespan
 
 context_path = "/payment-management-b/v1"
 
