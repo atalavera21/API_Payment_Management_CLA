@@ -18,9 +18,7 @@ class TokenAuthQuery(ITokenAuthInfraestructure):
                                 ).headers({
                                     "Content-Type": "application/json",
                                 })
-            print (TokenInfrastructureSetting.PAYMENT_SERVICES_AUTH_USER.value)
             result: HttpResponseEntity = await self.__http_client.post(body={'user':TokenInfrastructureSetting.PAYMENT_SERVICES_AUTH_USER.value,'passwd':TokenInfrastructureSetting.PAYMENT_SERVICES_AUTH_PASS.value})
-            print(result)
             
             if result.StatusCode == 200:
                 GlobalStates.set_value("tknPaymentVal", 'Bearer ' + result.Content['data']['token'])
