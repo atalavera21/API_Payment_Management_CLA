@@ -2,11 +2,13 @@ from TransferOrder.Application.Interfaces.IPaymentOrderProcedureApplication impo
 from TransferOrder.Application.Interfaces.ITransferOrderCaseApplication import ITransferOrderCaseApplication
 from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest import CreateTransferOrderRequest
 from TransferOrder.Domain.Entity.GetDataTransferEntity import GetDataTransferEntity
+from TransferOrder.Application.Adapters.InitiateProcedurePaymentsAdapter import InitiateProcedurePaymentsRequestAdapter, InitiateProcedurePaymentsResponseAdapter
 
 from TransferOrder.Domain.Entity.ContactSweepEvaluate.ContactSweepRequestEntity import ContactSweepRequestEntity
 from Core.Domain.Interfaces.ILoggerInfraestructure import ILoggerInfraestructure
 from Core.Application.Interfaces.ILoggerApplication import ILoggerApplication
 from TransferOrder.Application.Adapters.ResponseAdapter import ResponseAdapter
+from TransferOrder.Application.Adapters.ResponseBianAdapter import ResponseBianAdapter
 from Core.Application.Helpers.EasyResponseHelper import EasyResponseHelper
 from Core.Domain.Commons.DependencyContainer import get_dependency
 from fastapi import APIRouter, Header, Query, Body
@@ -53,3 +55,26 @@ async def get_data_transf(
             status_code=500,
             content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Se ha producido un error inesperado, intente de nuevo mas tarde."))
         )
+        
+@PaymentOrderProcedureController.post("/payment-order-procedure/payments/initiate", response_model=InitiateProcedurePaymentsResponseAdapter)
+async def payments_initiate(
+    channelIdentification: Optional[str] = Header(None),
+    messageIdentification: Optional[str] = Header(None),
+    InitiateProcedurePaymentsRequest: Optional[InitiateProcedurePaymentsRequestAdapter] = Body(None)
+):
+    try:
+        payment_order :IPaymentOrderProcedureApplication = get_dependency(IPaymentOrderProcedureApplication)
+        response: ResponseBianAdapter = await payment_order.payments_initiate(channelIdentification, messageIdentification, InitiateProcedurePaymentsRequest)
+        return JSONResponse(
+            status_code=response.statusCode,
+            content=jsonable_encoder(response, exclude_none=True)
+        )
+    
+    except Exception as ex:
+        track:str = traceback.format_exc()
+        Logger.error(track.replace('\n',' ').strip())
+        return JSONResponse(
+            status_code=500,
+            content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Se ha producido un error inesperado, intente de nuevo mas tarde."))
+        )
+    pass
