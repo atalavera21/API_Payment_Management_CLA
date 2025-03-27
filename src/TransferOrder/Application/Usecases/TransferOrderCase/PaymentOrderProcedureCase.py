@@ -111,6 +111,16 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
             else:
                 return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
         
+        accountBalances: List[AccountBalanceAdapter] = []
+        
+        accountBalances.extend(
+            AccountBalanceAdapter(
+                BalanceType=balance.get('BalanceType'),
+                BalanceAmount=balance.get('BalanceAmount')
+            )
+            for balance in debit_cuenta.data.get('AccountBalances')
+        )
+        
         return self.__easy_bian_response.easy_success_respond(InitiateProcedurePaymentsResponseAdapter,
             InitiateProcedurePaymentsResAdapter(
                 LoanAccount=AccountDetailsAdapter(
@@ -138,6 +148,7 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
                     Account=AccountDetailsAdapter(
                         AccountIdentification=body.InitiateProcedurePayments.SavingAccount.AccountDetails.AccountIdentification
                     ),
+                    AccountBalances=accountBalances,
                     TransactionAmount=AmountAdapter(
                         Value=debit_cuenta.data.get('MoneyTransferInstruction', {}).get('MoneyTransferInstructionAmount', {}).get('Value')
                     ),
