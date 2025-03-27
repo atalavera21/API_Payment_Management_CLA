@@ -24,6 +24,10 @@ class SavingAccountAdapter(BaseModel):
 class AmountAdapter(BaseModel):
     Value: float
     
+class AccountBalanceAdapter(BaseModel):
+    BalanceType: str
+    BalanceAmount: float
+    
 class PaymentTransactionAmountAdapter(BaseModel):
     FeesAmount: AmountAdapter
     ConceptAmount: AmountAdapter
@@ -55,6 +59,7 @@ class PersonNameAdapter(BaseModel):
     
 class SavingAccountTransactionDetailsAdapter(BaseModel):
     Account: AccountDetailsAdapter
+    AccountBalances: List[AccountBalanceAdapter]
     TransactionAmount: AmountAdapter
     TransactionOperationAmount: AmountAdapter
     TransactionTax: float
