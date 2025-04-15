@@ -58,20 +58,6 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
             terminalCode=TransferOrderSettings.PAYMENT_TERMINAL_CODE.value
         )
         
-        validar_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_validation(body=pagos)
-        if validar_pagos.statusCode != 200:
-            if validar_pagos.errors:
-                return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, validar_pagos.errors, validar_pagos.statusCode)
-            else:
-                return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
-        
-        crear_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_create(body=pagos)
-        if crear_pagos.statusCode != 200:
-            if crear_pagos.errors != None:
-                return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, crear_pagos.errors, crear_pagos.statusCode)
-            else:
-                return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
-    
         debit_cuenta: BaseResponseEntity = await self.__call_payment_order_procedure_payments.payments_initiate(
             channelIdentification=channelIdentification, 
             messageIdentification=messageIdentification,
@@ -81,7 +67,7 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
                         LoanAccountIdentification=body.InitiateProcedurePayments.LoanDetails.Account.AccountIdentification,
                         ContactTraceIdentification=pagos.consultTrace,
                         PaymentTraceIdentification=pagos.paymentTrace,
-                        TransactionNumberIdentification=crear_pagos.data.get('transactionNumber', None)
+                        TransactionNumberIdentification=body.InitiateProcedurePayments.LoanDetails.InvoiceNumber
                     ),
                     AccountHolders=[
                         AccountHolderEntity(
@@ -108,6 +94,20 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
         if debit_cuenta.statusCode != 200:
             if debit_cuenta.errors:
                 return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, debit_cuenta.errors, debit_cuenta.statusCode)
+            else:
+                return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
+        
+        validar_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_validation(body=pagos)
+        if validar_pagos.statusCode != 200:
+            if validar_pagos.errors:
+                return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, validar_pagos.errors, validar_pagos.statusCode)
+            else:
+                return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
+        
+        crear_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_create(body=pagos)
+        if crear_pagos.statusCode != 200:
+            if crear_pagos.errors != None:
+                return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, crear_pagos.errors, crear_pagos.statusCode)
             else:
                 return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
         
