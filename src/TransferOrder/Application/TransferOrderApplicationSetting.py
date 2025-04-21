@@ -24,6 +24,10 @@ from TransferOrder.Infrastructure.CoreDatabaseInfrastructure.Commands.LoggerEmit
 from TransferOrder.Application.Usecases.TransferOrderCase.LoggerEmitterCase import LoggerEmitterCase
 from TransferOrder.Application.Interfaces.ILoggerApplication import ILoggerApplication
 from TransferOrder.Domain.Interfaces.ILoggerEmitterInfrastructure import ILoggerEmitterInfrastructure
+from TransferOrder.Domain.Interfaces.IPaymentOrderProcedurePaymentsInfrastructure import IPaymentOrderProcedurePaymentsInfrastructure
+from TransferOrder.Infrastructure.ProcedureInfrastructure.Commands.PaymentOrderProcedurePaymentsCommand import PaymentOrderProcedurePaymentsCommand
+from TransferOrder.Domain.Interfaces.IClaPagosInfrastructure import IClaPagosInfrastructure
+from TransferOrder.Infrastructure.ClaPagosInfrastructure.Commands.ClaPagosCommand import ClaPagosCommand
 
 from Core.Domain.Commons.DependencyContainer import register_dependency
 # ********************************************************************************************************          
@@ -49,7 +53,9 @@ class TransferOrderApplicationSetting:
         register_dependency(IPaymentInitiationSCommandInfrastructure, PaymentInitiationSCommand)
         register_dependency(IPaymentExecutionServiceFeeQueryInfrasctucture, PaymentExecutionServiceFeeQuery)
         register_dependency(IPaymentOrderCommandInfrastructure, PaymentOrderCommand)
-
+        register_dependency(IPaymentOrderProcedurePaymentsInfrastructure, PaymentOrderProcedurePaymentsCommand)
+        register_dependency(IClaPagosInfrastructure, ClaPagosCommand)
+        
         # Application
         register_dependency(ITransferOrderCaseApplication, TransferOrderCase)
         register_dependency(IContactSweepCaseApplication, ContactSweepCase)

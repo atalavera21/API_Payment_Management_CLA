@@ -1,15 +1,26 @@
-# from Core.Application.Adpaters import ResponseAdapter
 from Core.Domain.Commons.DependencyContainer import get_dependency
 from TransferOrder.Application.Adapters.GlobalErrorAdapter import GlobalErrorAdapter
 from TransferOrder.Application.Adapters.ResponseAdapter import ResponseAdapter
 from TransferOrder.Application.Helpers.EasyResponseHelper import EasyResponseHelper
 from TransferOrder.Application.Interfaces.IPaymentOrderProcedureApplication import IPaymentOrderProcedureApplication
 from TransferOrder.Domain.Entity.PaymentOrderProcedure.PaymentOrderProcedureRetrieveResponseEntity import PaymentOrderProcedureRetrieveResponseEntity
+from TransferOrder.Application.Adapters.InitiateProcedurePaymentsAdapter import *
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureInfrastructure import IPaymentOrderProcedureInfrastructure
+from TransferOrder.Domain.Entity.ClaPagos.ClaPagosEntity import ClaPagosEntity
+from TransferOrder.Domain.Entity.PaymentOrderProcedure.InitiateProcedurePaymentsRequestEntity import *
+from TransferOrder.Domain.Interfaces.IPaymentOrderProcedurePaymentsInfrastructure import IPaymentOrderProcedurePaymentsInfrastructure
+from TransferOrder.Domain.Interfaces.IClaPagosInfrastructure import IClaPagosInfrastructure
+from Core.Application.Helpers.EasyBianResponseHelper import EasyBianResponseHelper
+from Core.Domain.Entities.ApiResponses.BaseResponseEntity import BaseResponseEntity
+from Core.Domain.Commons.MessageException import MessageException
+from TransferOrder.Application.Usecases.TransferOrderCase.TransferOrderSettings import TransferOrderSettings
 
 class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
     def __init__(self):
         self.__call_payment_order_procedure: IPaymentOrderProcedureInfrastructure = get_dependency(IPaymentOrderProcedureInfrastructure)
+        self.__call_payment_order_procedure_payments: IPaymentOrderProcedurePaymentsInfrastructure = get_dependency(IPaymentOrderProcedurePaymentsInfrastructure)
+        self.__call_cla_pagos: IClaPagosInfrastructure = get_dependency(IClaPagosInfrastructure)
+        self.__easy_bian_response = EasyBianResponseHelper()
         self.__easy_response= EasyResponseHelper()
 
     async def get_order_data(self, channelIdentification:str, messageIdentification:str, payment_order_procedure_id:str) -> ResponseAdapter:
@@ -26,3 +37,126 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
             return self.__easy_response.EasyListErrorRespond(errors)
         
         return self.__easy_response.EasyEmptyRespond()
+    
+    async def payments_initiate(self, channelIdentification: str, messageIdentification: str, body: InitiateProcedurePaymentsRequestAdapter) -> InitiateProcedurePaymentsResponseAdapter:
+        
+        pagos = ClaPagosEntity(
+            accountNumber=str(body.InitiateProcedurePayments.LoanDetails.Account.AccountIdentification),
+            invoiceNumber=body.InitiateProcedurePayments.LoanDetails.InvoiceNumber,
+            consultTrace=body.InitiateProcedurePayments.LoanDetails.ConsultTrace,
+            paymentTrace=messageIdentification,
+            paymentDate=body.InitiateProcedurePayments.LoanDetails.PaymentDate,
+            paymentTime=body.InitiateProcedurePayments.LoanDetails.PaymentTime,
+            convertedCommission=body.InitiateProcedurePayments.LoanDetails.PaymentTransactionAmount.FeesAmount.Value,
+            convertedTotalConceptAmount=body.InitiateProcedurePayments.LoanDetails.PaymentTransactionAmount.ConceptAmount.Value,
+            convertedDebtAmount=body.InitiateProcedurePayments.LoanDetails.PaymentTransactionAmount.DebtAmount.Value,
+            convertedTotalAmount=body.InitiateProcedurePayments.LoanDetails.PaymentTransactionAmount.TotalAmount.Value,
+            companyCode=TransferOrderSettings.PAYMENT_COMPANY_CODE.value,
+            serviceCode=TransferOrderSettings.PAYMENT_SERVICE_CODE.value,
+            agencyCode=TransferOrderSettings.PAYMENT_AGENCY_CODE.value,
+            channelCode=TransferOrderSettings.PAYMENT_CHANNEL_CODE.value,
+            terminalCode=TransferOrderSettings.PAYMENT_TERMINAL_CODE.value
+        )
+        
+        debit_cuenta: BaseResponseEntity = await self.__call_payment_order_procedure_payments.payments_initiate(
+            channelIdentification=channelIdentification, 
+            messageIdentification=messageIdentification,
+            requestBody=InitiateProcedurePaymentsRequestEntity(
+                InitiateProcedurePayments=InitiateProcedurePaymentsEntity(
+                    LoanDetails=LoanDetailsEntity(
+                        LoanAccountIdentification=body.InitiateProcedurePayments.LoanDetails.Account.AccountIdentification,
+                        ContactTraceIdentification=pagos.consultTrace,
+                        PaymentTraceIdentification=pagos.paymentTrace,
+                        TransactionNumberIdentification=body.InitiateProcedurePayments.LoanDetails.InvoiceNumber
+                    ),
+                    AccountHolders=[
+                        AccountHolderEntity(
+                            CustomerIdentificationNumber=a.CustomerIdentificationNumber, 
+                            SignatureRequiredIndicator=a.SignatureRequiredIndicator, 
+                            PayerIndicator=a.PayerIndicator
+                        ) 
+                        for a in body.InitiateProcedurePayments.AccountHolders
+                    ],
+                    FeesTransaction=[],
+                    Payer=PayerEntity(
+                        AccountDetails=AccountDetailsEntity(
+                            AccountIdentification=body.InitiateProcedurePayments.SavingAccount.AccountDetails.AccountIdentification
+                        ),
+                        CurrencyDetails=CurrencyDetailsEntity(
+                            CurrencyInternalIdentifier=body.InitiateProcedurePayments.SavingAccount.CurrencyDetails.CurrencyInternalIdentifier
+                        )
+                    ),
+                    PaymentTransactionAmount=body.InitiateProcedurePayments.LoanDetails.PaymentTransactionAmount.TotalAmount.Value,
+                )
+            )
+        )
+        
+        if debit_cuenta.statusCode != 200:
+            if debit_cuenta.errors:
+                return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, debit_cuenta.errors, debit_cuenta.statusCode)
+            else:
+                return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
+        
+        validar_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_validation(body=pagos)
+        if validar_pagos.statusCode != 200:
+            if validar_pagos.errors:
+                return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, validar_pagos.errors, validar_pagos.statusCode)
+            else:
+                return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
+        
+        crear_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_create(body=pagos)
+        if crear_pagos.statusCode != 200:
+            if crear_pagos.errors != None:
+                return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, crear_pagos.errors, crear_pagos.statusCode)
+            else:
+                return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
+        
+        accountBalances: List[AccountBalanceAdapter] = []
+        
+        accountBalances.extend(
+            AccountBalanceAdapter(
+                BalanceType=balance.get('BalanceType'),
+                BalanceAmount=balance.get('BalanceAmount')
+            )
+            for balance in debit_cuenta.data.get('AccountBalances')
+        )
+        
+        return self.__easy_bian_response.easy_success_respond(InitiateProcedurePaymentsResponseAdapter,
+            InitiateProcedurePaymentsResAdapter(
+                LoanAccount=AccountDetailsAdapter(
+                    AccountIdentification=int(crear_pagos.data.get('accountNumber'))
+                ),
+                PersonName=PersonNameAdapter(
+                    FullName=crear_pagos.data.get('customerName')
+                ),
+                LoanPaymentIdentification=debit_cuenta.data.get('LoanPaymentIdentification'),
+                PaymentTransactionAmount=PaymentTransactionAmountAdapter(
+                    FeesAmount=AmountAdapter(
+                        Value=crear_pagos.data.get('convertedCommission')
+                    ),
+                    ConceptAmount=AmountAdapter(
+                        Value=crear_pagos.data.get('convertedTotalConceptAmount')
+                    ),
+                    DebtAmount=AmountAdapter(
+                        Value=crear_pagos.data.get('convertedDebtAmount')
+                    ),
+                    TotalAmount=AmountAdapter(
+                        Value=crear_pagos.data.get('convertedTotalAmount')
+                    )
+                ),
+                SavingAccountTransactionDetails=SavingAccountTransactionDetailsAdapter(
+                    Account=AccountDetailsAdapter(
+                        AccountIdentification=body.InitiateProcedurePayments.SavingAccount.AccountDetails.AccountIdentification
+                    ),
+                    AccountBalances=accountBalances,
+                    TransactionAmount=AmountAdapter(
+                        Value=debit_cuenta.data.get('MoneyTransferInstruction', {}).get('MoneyTransferInstructionAmount', {}).get('Value')
+                    ),
+                    TransactionOperationAmount=AmountAdapter(
+                        Value=body.InitiateProcedurePayments.LoanDetails.PaymentTransactionAmount.TotalAmount.Value
+                    ),
+                    TransactionKardexID=debit_cuenta.data.get('MoneyTransferInstruction', {}).get('MoneyTransferInstructionKardexID'),
+                    TransactionTax=debit_cuenta.data.get('MoneyTransferInstruction', {}).get('TransactionTax')
+                )
+            )
+        )
