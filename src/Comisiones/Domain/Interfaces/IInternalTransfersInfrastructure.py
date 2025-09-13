@@ -5,5 +5,5 @@ from typing import Optional
 
 class IInternalTransfersInfrastructure(ABC):
     @abstractmethod
-    async def execute_internal_transfers(self, channelIdentification: str, messageIdentification: str, customerIndicator: Optional[bool], bodyRequest: CalculateCommissionIndentifierAdapter)->BaseResponseEntity:
+    async def execute_internal_transfers(self, channelIdentification: str, messageIdentification: str, customerIndicator: Optional[bool], customerIdentificationNumber: Optional[int], bodyRequest: CalculateCommissionIndentifierAdapter)->BaseResponseEntity:
         pass

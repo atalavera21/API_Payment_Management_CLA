@@ -14,7 +14,7 @@ class IComisionesQueryCaseApplication(ABC):
     #BIANAPI 4 Calcular
  ##########################################################
     @abstractmethod
-    async def post_comision_calcular(self, channelIdentification: str, messageIdentification: str, customerIndicator: Optional[bool], body: CalculateCommissionIndentifierAdapter) -> CommissionCalculateAdapter:
+    async def post_comision_calcular(self, channelIdentification: str, messageIdentification: str, customerIndicator: Optional[bool], customerIdentificationNumber: Optional[int], body: CalculateCommissionIndentifierAdapter) -> CommissionCalculateAdapter:
         pass
 ##########################################################
 
