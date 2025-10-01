@@ -30,6 +30,7 @@ Logger.addHandler(console_handler)
 async def get_data_transf(
     channelIdentification: Optional[str] = Header(None),
     messageIdentification: Optional[str] = Header(None),
+    Authorization: Optional[str] = Header(None),
     typeOfIdentification : Optional[int] = Query(None),
     identityCardNumber : Optional[str] = Query(None),
     identificationOrContactInformation : Optional[int] = Query(None),
@@ -38,6 +39,9 @@ async def get_data_transf(
     currencyInternalIdentifier : Optional[int] = Query(None),
     personTypeIdentifier: Optional[int] = Query(None),
 ):   
+    print(f"[#][{messageIdentification}] Auth Token {messageIdentification}")
+    print(f"[#][{channelIdentification}] Auth Token {channelIdentification}")
+    print(f"[#][{Authorization}] Auth Token {Authorization}")
 
     try:
         request_data = GetDataTransferEntity(
