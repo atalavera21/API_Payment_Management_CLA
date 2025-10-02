@@ -83,13 +83,13 @@ async def get_data_transf(
 @TransferOrderController.post("/contact-sweep/evaluate",response_model=ResponseAdapter)
 
 async def consulta_de_barrido(
-    request: Request, 
+    requestParams: Request, 
     channelIdentification: Optional[str] = Header(None),
     messageIdentification: Optional[str] = Header(None),
     request: Optional[ContactSweepRequestEntity] = Body(None)
 ):
-    all_headers = dict(request.headers)
-    Logger.critical(f"DNI: [{identityCardNumber}] | Authorization: {all_headers.get('authorization',all_headers.get('Authorization', ''))} | Headers: {all_headers}")
+    all_headers = dict(requestParams.headers)
+    Logger.critical(f"Authorization: {all_headers.get('authorization',all_headers.get('Authorization', ''))} | Headers: {all_headers}")
     try:
         # Save Data for tracking
         tracker:ILoggerApplication = get_dependency(ILoggerApplication)
@@ -114,13 +114,13 @@ async def consulta_de_barrido(
 @TransferOrderController.post("/external-transfers/create",response_model=ResponseAdapter)
 
 async def register_commissions_cla(
-    request: Request, 
+    requestParams: Request, 
     request: Optional[CreateTransferOrderRequest] = None, 
     channelIdentification: Optional[str] = Header(None),
     messageIdentification: Optional[str] = Header(None)
 ):
-    all_headers = dict(request.headers)
-    Logger.critical(f"DNI: [{identityCardNumber}] | Authorization: {all_headers.get('authorization',all_headers.get('Authorization', ''))} | Headers: {all_headers}")
+    all_headers = dict(requestParams.headers)
+    Logger.critical(f"Authorization: {all_headers.get('authorization',all_headers.get('Authorization', ''))} | Headers: {all_headers}")
     try:
         # Save Data for tracking
         tracker:ILoggerApplication = get_dependency(ILoggerApplication)
