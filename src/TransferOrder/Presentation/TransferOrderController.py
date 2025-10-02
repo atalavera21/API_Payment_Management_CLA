@@ -88,7 +88,7 @@ async def consulta_de_barrido(
     messageIdentification: Optional[str] = Header(None),
     request: Optional[ContactSweepRequestEntity] = Body(None)
 ):
-    all_headers = dict(request.headers)
+    all_headers = dict(requestParams.headers)
     Logger.critical(f"Authorization: {all_headers.get('authorization',all_headers.get('Authorization', ''))} | Headers: {all_headers}")
     try:
         # Save Data for tracking
@@ -119,7 +119,7 @@ async def register_commissions_cla(
     channelIdentification: Optional[str] = Header(None),
     messageIdentification: Optional[str] = Header(None)
 ):
-    all_headers = dict(request.headers)
+    all_headers = dict(requestParams.headers)
     Logger.critical(f"Authorization: {all_headers.get('authorization',all_headers.get('Authorization', ''))} | Headers: {all_headers}")
     try:
         # Save Data for tracking
