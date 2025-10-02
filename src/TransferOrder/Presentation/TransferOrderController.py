@@ -43,7 +43,7 @@ async def get_data_transf(
     personTypeIdentifier: Optional[int] = Query(None),
 ):   
     all_headers = dict(request.headers)
-    Logger.critical(f"DNI: [{identityCardNumber}] | Authorization: {all_headers.get("authorization",all_headers.get("Authorization", ""))}")
+    Logger.critical(f"DNI: [{identityCardNumber}] | Authorization: {all_headers.get('authorization',all_headers.get('Authorization', ''))}")
 
     try:
         request_data = GetDataTransferEntity(
