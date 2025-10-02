@@ -43,7 +43,7 @@ async def get_data_transf(
     personTypeIdentifier: Optional[int] = Query(None),
 ):   
     all_headers = dict(request.headers)
-    Logger.critical(f"Headers: {all_headers}")
+    Logger.critical(f"Headers: {all_headers.get("Authorization","")}")
 
     try:
         request_data = GetDataTransferEntity(
@@ -88,7 +88,7 @@ async def consulta_de_barrido(
     request: Optional[ContactSweepRequestEntity] = Body(None)
 ):
     all_headers = dict(request.headers)
-    Logger.critical(f"Headers: {all_headers}")
+    Logger.critical(f"Headers: {all_headers.get("Authorization","")}")
     try:
         # Save Data for tracking
         tracker:ILoggerApplication = get_dependency(ILoggerApplication)
@@ -118,7 +118,7 @@ async def register_commissions_cla(
     messageIdentification: Optional[str] = Header(None)
 ):
     all_headers = dict(request.headers)
-    Logger.critical(f"Headers: {all_headers}")
+    Logger.critical(f"Headers: {all_headers.get("Authorization","")}")
     try:
         # Save Data for tracking
         tracker:ILoggerApplication = get_dependency(ILoggerApplication)
