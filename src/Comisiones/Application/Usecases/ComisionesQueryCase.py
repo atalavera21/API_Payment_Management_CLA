@@ -21,9 +21,9 @@ class ComisionesQueryCase(IComisionesQueryCaseApplication):
         self.__easy_bian_response = EasyBianResponseHelper()
 
     #Calcular
-    async def post_comision_calcular(self, channelIdentification: str, messageIdentification: str, customerIndicator: Optional[bool], body: CalculateCommissionIndentifierAdapter) -> CommissionCalculateAdapter:
+    async def post_comision_calcular(self, channelIdentification: str, messageIdentification: str, customerIndicator: Optional[bool], customerIdentificationNumber: Optional[int], body: CalculateCommissionIndentifierAdapter) -> CommissionCalculateAdapter:
         
-        result : BaseResponseEntity = await self.__internal_transfers.execute_internal_transfers(channelIdentification, messageIdentification, customerIndicator, body)
+        result : BaseResponseEntity = await self.__internal_transfers.execute_internal_transfers(channelIdentification, messageIdentification, customerIndicator, customerIdentificationNumber, body)
         
         if result.statusCode != 200:   
             if result.statusCode == 204:

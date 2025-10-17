@@ -33,10 +33,11 @@ async def execute_service_fees_internal_transfers(
     channelIdentification: str = Header(...),
     messageIdentification: str = Header(...),
     customerIndicator: bool = Query(None),
+    customerIdentificationNumber: int = Query(None),
     request: CalculateCommissionIndentifierAdapter = Body(...)):
     try:
         comisionesQuery:IComisionesQueryCaseApplication = get_dependency(IComisionesQueryCaseApplication)
-        responseApp = await comisionesQuery.post_comision_calcular(channelIdentification, messageIdentification, customerIndicator, request)
+        responseApp = await comisionesQuery.post_comision_calcular(channelIdentification, messageIdentification, customerIndicator, customerIdentificationNumber, request)
         
         if responseApp.statusCode == 204:
             return Response(status_code=responseApp.statusCode)
