@@ -14,6 +14,13 @@ from Core.Application.Helpers.EasyBianResponseHelper import EasyBianResponseHelp
 from Core.Domain.Entities.ApiResponses.BaseResponseEntity import BaseResponseEntity
 from Core.Domain.Commons.MessageException import MessageException
 from TransferOrder.Application.Usecases.TransferOrderCase.TransferOrderSettings import TransferOrderSettings
+import logging
+
+Logger = logging.getLogger(__name__)
+console_handler = logging.StreamHandler()
+console_handler.setFormatter(logging.Formatter('[%(asctime)s] [%(levelname)s] %(message)s'))
+Logger.addHandler(console_handler)
+Logger.setLevel(logging.ERROR)
 
 class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
     def __init__(self):
@@ -58,40 +65,45 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
             terminalCode=TransferOrderSettings.PAYMENT_TERMINAL_CODE.value
         )
         
-        debit_cuenta: BaseResponseEntity = await self.__call_payment_order_procedure_payments.payments_initiate(
-            channelIdentification=channelIdentification, 
-            messageIdentification=messageIdentification,
-            requestBody=InitiateProcedurePaymentsRequestEntity(
-                InitiateProcedurePayments=InitiateProcedurePaymentsEntity(
-                    LoanDetails=LoanDetailsEntity(
-                        LoanAccountIdentification=body.InitiateProcedurePayments.LoanDetails.Account.AccountIdentification,
-                        ContactTraceIdentification=pagos.consultTrace,
-                        PaymentTraceIdentification=pagos.paymentTrace,
-                        TransactionNumberIdentification=body.InitiateProcedurePayments.LoanDetails.InvoiceNumber
+        payment_initiate_request = InitiateProcedurePaymentsRequestEntity(
+            InitiateProcedurePayments=InitiateProcedurePaymentsEntity(
+                LoanDetails=LoanDetailsEntity(
+                    LoanAccountIdentification=body.InitiateProcedurePayments.LoanDetails.Account.AccountIdentification,
+                    ContactTraceIdentification=pagos.consultTrace,
+                    PaymentTraceIdentification=pagos.paymentTrace,
+                    TransactionNumberIdentification=body.InitiateProcedurePayments.LoanDetails.InvoiceNumber
+                ),
+                AccountHolders=[
+                    AccountHolderEntity(
+                        CustomerIdentificationNumber=a.CustomerIdentificationNumber, 
+                        SignatureRequiredIndicator=a.SignatureRequiredIndicator, 
+                        PayerIndicator=a.PayerIndicator
+                    ) 
+                    for a in body.InitiateProcedurePayments.AccountHolders
+                ],
+                FeesTransaction=[],
+                Payer=PayerEntity(
+                    AccountDetails=AccountDetailsEntity(
+                        AccountIdentification=body.InitiateProcedurePayments.SavingAccount.AccountDetails.AccountIdentification
                     ),
-                    AccountHolders=[
-                        AccountHolderEntity(
-                            CustomerIdentificationNumber=a.CustomerIdentificationNumber, 
-                            SignatureRequiredIndicator=a.SignatureRequiredIndicator, 
-                            PayerIndicator=a.PayerIndicator
-                        ) 
-                        for a in body.InitiateProcedurePayments.AccountHolders
-                    ],
-                    FeesTransaction=[],
-                    Payer=PayerEntity(
-                        AccountDetails=AccountDetailsEntity(
-                            AccountIdentification=body.InitiateProcedurePayments.SavingAccount.AccountDetails.AccountIdentification
-                        ),
-                        CurrencyDetails=CurrencyDetailsEntity(
-                            CurrencyInternalIdentifier=body.InitiateProcedurePayments.SavingAccount.CurrencyDetails.CurrencyInternalIdentifier
-                        )
-                    ),
-                    PaymentTransactionAmount=body.InitiateProcedurePayments.LoanDetails.PaymentTransactionAmount.TotalAmount.Value,
-                )
+                    CurrencyDetails=CurrencyDetailsEntity(
+                        CurrencyInternalIdentifier=body.InitiateProcedurePayments.SavingAccount.CurrencyDetails.CurrencyInternalIdentifier
+                    )
+                ),
+                PaymentTransactionAmount=body.InitiateProcedurePayments.LoanDetails.PaymentTransactionAmount.TotalAmount.Value,
             )
         )
         
+        debit_cuenta: BaseResponseEntity = await self.__call_payment_order_procedure_payments.payments_initiate(
+            channelIdentification=channelIdentification, 
+            messageIdentification=messageIdentification,
+            requestBody=payment_initiate_request
+        )
+        
         if debit_cuenta.statusCode != 200:
+            Logger.error(f"{pagos.accountNumber}: payment-order-s/v1/procedure/payments/initiate {debit_cuenta.statusCode}")
+            Logger.error(f"{pagos.accountNumber}: request: {str(payment_initiate_request.model_dump()).replace('\n', '')}")
+            Logger.error(f"{pagos.accountNumber}: response: {str(debit_cuenta.data).replace('\n', '')}")
             if debit_cuenta.errors:
                 return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, debit_cuenta.errors, debit_cuenta.statusCode)
             else:
@@ -99,6 +111,9 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
         
         validar_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_validation(body=pagos)
         if validar_pagos.statusCode != 200:
+            Logger.error(f"{pagos.accountNumber}: payment-order-s/v1/procedure/payments/initiate {validar_pagos.statusCode}")
+            Logger.error(f"{pagos.accountNumber}: request: {str(pagos.model_dump()).replace('\n', '')} response: {validar_pagos.data}")
+            Logger.error(f"{pagos.accountNumber}: response: {str(validar_pagos.data).replace('\n', '')}")
             if validar_pagos.errors:
                 return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, validar_pagos.errors, validar_pagos.statusCode)
             else:
@@ -106,6 +121,9 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
         
         crear_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_create(body=pagos)
         if crear_pagos.statusCode != 200:
+            Logger.error(f"{pagos.accountNumber}: payment-order-s/v1/procedure/payments/initiate {crear_pagos.statusCode}")
+            Logger.error(f"{pagos.accountNumber}: request: {str(pagos.model_dump()).replace('\n', '')}")
+            Logger.error(f"{pagos.accountNumber}: response: {str(crear_pagos.data).replace('\n', '')}")
             if crear_pagos.errors != None:
                 return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, crear_pagos.errors, crear_pagos.statusCode)
             else:
