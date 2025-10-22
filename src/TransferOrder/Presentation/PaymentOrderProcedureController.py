@@ -27,6 +27,7 @@ Logger = logging.getLogger(__name__)
 console_handler = logging.StreamHandler()
 console_handler.setFormatter(logging.Formatter('[%(asctime)s] [%(levelname)s] %(message)s'))
 Logger.addHandler(console_handler)
+Logger.setLevel(logging.ERROR)
 
 @PaymentOrderProcedureController.get("/payment-order-procedure/{paymentorderprocedureid}/retrieve",response_model=ResponseAdapter)
 async def get_data_transf(

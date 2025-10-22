@@ -47,9 +47,9 @@ class ClaPagosCommand(IClaPagosInfrastructure):
             return BaseResponseEntity(
                 statusCode=int(result.Content.get('code', 400)),
                 data=result.Content.get('data')
-                if result.Content.get('code', '400') == '200' else None,
+                if int(result.Content.get('code', '400')) == 200 else None,
                 errors=[BianErrorResponseEntity(**item) for item in result.Content.get('errors', [])]
-                if result.Content.get('code', '400') != '200' and result.Content != None and result.Content.get('errors', None) != None  else None
+                if int(result.Content.get('code', '400')) != 200 and result.Content != None and result.Content.get('errors', None) != None  else None
             )
         
         return BaseResponseEntity(
