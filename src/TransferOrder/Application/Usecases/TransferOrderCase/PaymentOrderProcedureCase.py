@@ -100,10 +100,12 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
             requestBody=payment_initiate_request
         )
         
+        clean_param = lambda x: str(x).replace('\n', '')
+        
         if debit_cuenta.statusCode != 200:
             Logger.error(f"{pagos.accountNumber}: payment-order-s/v1/procedure/payments/initiate {debit_cuenta.statusCode}")
-            Logger.error(f"{pagos.accountNumber}: request: {str(payment_initiate_request.model_dump()).replace('\n', '')}")
-            Logger.error(f"{pagos.accountNumber}: response: {str(debit_cuenta.data).replace('\n', '')}")
+            Logger.error(f"{pagos.accountNumber}: request: {clean_param(payment_initiate_request.model_dump())}")
+            Logger.error(f"{pagos.accountNumber}: response: {clean_param(debit_cuenta.data)}")
             if debit_cuenta.errors:
                 return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, debit_cuenta.errors, debit_cuenta.statusCode)
             else:
@@ -112,8 +114,8 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
         validar_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_validation(body=pagos)
         if validar_pagos.statusCode != 200:
             Logger.error(f"{pagos.accountNumber}: payment-order-s/v1/procedure/payments/initiate {validar_pagos.statusCode}")
-            Logger.error(f"{pagos.accountNumber}: request: {str(pagos.model_dump()).replace('\n', '')} response: {validar_pagos.data}")
-            Logger.error(f"{pagos.accountNumber}: response: {str(validar_pagos.data).replace('\n', '')}")
+            Logger.error(f"{pagos.accountNumber}: request: {clean_param(pagos.model_dump())} response: {validar_pagos.data}")
+            Logger.error(f"{pagos.accountNumber}: response: {clean_param(validar_pagos.data)}")
             if validar_pagos.errors:
                 return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, validar_pagos.errors, validar_pagos.statusCode)
             else:
@@ -122,8 +124,8 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
         crear_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_create(body=pagos)
         if crear_pagos.statusCode != 200:
             Logger.error(f"{pagos.accountNumber}: payment-order-s/v1/procedure/payments/initiate {crear_pagos.statusCode}")
-            Logger.error(f"{pagos.accountNumber}: request: {str(pagos.model_dump()).replace('\n', '')}")
-            Logger.error(f"{pagos.accountNumber}: response: {str(crear_pagos.data).replace('\n', '')}")
+            Logger.error(f"{pagos.accountNumber}: request: {clean_param(pagos.model_dump())}")
+            Logger.error(f"{pagos.accountNumber}: response: {clean_param(crear_pagos.data)}")
             if crear_pagos.errors != None:
                 return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, crear_pagos.errors, crear_pagos.statusCode)
             else:
