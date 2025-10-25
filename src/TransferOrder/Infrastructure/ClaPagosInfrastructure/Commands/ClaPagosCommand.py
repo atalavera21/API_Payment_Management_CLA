@@ -43,9 +43,11 @@ class ClaPagosCommand(IClaPagosInfrastructure):
             
         result = await self.__http_client.post(body=body.model_dump(exclude_none=True))
         
+        statusCode = int(result.Content.get('code', 500))
+        
         if result.StatusCode == 200:
             return BaseResponseEntity(
-                statusCode=int(result.Content.get('code', 400)),
+                statusCode=statusCode,
                 data=result.Content.get('data')
                 if int(result.Content.get('code', '400')) == 200 else None,
                 errors=[BianErrorResponseEntity(**item) for item in result.Content.get('errors', [])]
