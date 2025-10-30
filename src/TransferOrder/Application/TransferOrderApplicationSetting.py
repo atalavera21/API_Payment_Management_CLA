@@ -28,6 +28,12 @@ from TransferOrder.Domain.Interfaces.IPaymentOrderProcedurePaymentsInfrastructur
 from TransferOrder.Infrastructure.ProcedureInfrastructure.Commands.PaymentOrderProcedurePaymentsCommand import PaymentOrderProcedurePaymentsCommand
 from TransferOrder.Domain.Interfaces.IClaPagosInfrastructure import IClaPagosInfrastructure
 from TransferOrder.Infrastructure.ClaPagosInfrastructure.Commands.ClaPagosCommand import ClaPagosCommand
+from TransferOrder.Domain.Interfaces.ISavingAccountInfrastructure import ISavingAccountInfrastructure
+from TransferOrder.Infrastructure.SavingAccountInfrastructure.Queries.SavingAccoutQuery import SavingAccountQuery
+from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureInternalTransfersInfrastructure import IPaymentOrderProcedureInternalTransfersInfrastructure
+from TransferOrder.Infrastructure.ProcedureInfrastructure.Commands.PaymentOrderProcedureInternalTransfersCommand import PaymentOrderProcedureInternalTransfersCommand
+from TransferOrder.Application.Interfaces.IInternalTransfersCaseApplication import IInternalTransfersCaseApplication
+from TransferOrder.Application.Usecases.TransferOrderCase.InternalTransfersCase import InternalTransfersCase
 
 from Core.Domain.Commons.DependencyContainer import register_dependency
 # ********************************************************************************************************          
@@ -55,11 +61,14 @@ class TransferOrderApplicationSetting:
         register_dependency(IPaymentOrderCommandInfrastructure, PaymentOrderCommand)
         register_dependency(IPaymentOrderProcedurePaymentsInfrastructure, PaymentOrderProcedurePaymentsCommand)
         register_dependency(IClaPagosInfrastructure, ClaPagosCommand)
+        register_dependency(ISavingAccountInfrastructure, SavingAccountQuery)
+        register_dependency(IPaymentOrderProcedureInternalTransfersInfrastructure, PaymentOrderProcedureInternalTransfersCommand)
         
         # Application
         register_dependency(ITransferOrderCaseApplication, TransferOrderCase)
         register_dependency(IContactSweepCaseApplication, ContactSweepCase)
         register_dependency(IPaymentOrderProcedureApplication, PaymentOrderProcedureCase)
+        register_dependency(IInternalTransfersCaseApplication, InternalTransfersCase)
         
         # Logger
         register_dependency(ILoggerEmitterInfrastructure, LoggerEmitterCommand)

@@ -6,6 +6,8 @@ from TransferOrder.Application.Interfaces.IPaymentOrderProcedureApplication impo
 from TransferOrder.Domain.Entity.PaymentOrderProcedure.PaymentOrderProcedureRetrieveResponseEntity import PaymentOrderProcedureRetrieveResponseEntity
 from TransferOrder.Application.Adapters.InitiateProcedurePaymentsAdapter import *
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureInfrastructure import IPaymentOrderProcedureInfrastructure
+from TransferOrder.Domain.Interfaces.ISavingAccountInfrastructure import ISavingAccountInfrastructure
+from TransferOrder.Domain.Entity.SavingAccount.EvaluateAuthorizationRulesRequestEntity import EvaluateAuthorizationRulesRequestEntity, EvaluateAuthorizationRulesEntity, AccountEntity, AccountIdentificationEntity, IdentifierValueEntity
 from TransferOrder.Domain.Entity.ClaPagos.ClaPagosEntity import ClaPagosEntity
 from TransferOrder.Domain.Entity.PaymentOrderProcedure.InitiateProcedurePaymentsRequestEntity import *
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedurePaymentsInfrastructure import IPaymentOrderProcedurePaymentsInfrastructure
@@ -26,6 +28,7 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
     def __init__(self):
         self.__call_payment_order_procedure: IPaymentOrderProcedureInfrastructure = get_dependency(IPaymentOrderProcedureInfrastructure)
         self.__call_payment_order_procedure_payments: IPaymentOrderProcedurePaymentsInfrastructure = get_dependency(IPaymentOrderProcedurePaymentsInfrastructure)
+        self.__call_saving_account: ISavingAccountInfrastructure = get_dependency(ISavingAccountInfrastructure)
         self.__call_cla_pagos: IClaPagosInfrastructure = get_dependency(IClaPagosInfrastructure)
         self.__easy_bian_response = EasyBianResponseHelper()
         self.__easy_response= EasyResponseHelper()
@@ -66,7 +69,7 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
         )
         
         payment_initiate_request = InitiateProcedurePaymentsRequestEntity(
-            InitiateProcedurePayments=InitiateProcedurePaymentsEntity(
+            CreateProcedurePayments=InitiateProcedurePaymentsEntity(
                 LoanDetails=LoanDetailsEntity(
                     LoanAccountIdentification=body.InitiateProcedurePayments.LoanDetails.Account.AccountIdentification,
                     ContactTraceIdentification=pagos.consultTrace,
@@ -94,13 +97,49 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
             )
         )
         
+        evaluate_rule_saving_account : BaseResponseEntity = await self.__call_saving_account.evaluate_authorization_rules(
+            channel_identification=channelIdentification,
+            message_identification=messageIdentification,
+            request_body=EvaluateAuthorizationRulesRequestEntity(
+                EvaluateAuthorizationRules=EvaluateAuthorizationRulesEntity(
+                    Account=AccountEntity(
+                        AccountIdentification=AccountIdentificationEntity(
+                            IdentifierValue=IdentifierValueEntity(
+                                Value=body.InitiateProcedurePayments.SavingAccount.AccountDetails.AccountIdentification
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        
+        if evaluate_rule_saving_account.statusCode != 200:
+            Logger.error(f"savings-account-s/v1/authorization-rules/evaluate {evaluate_rule_saving_account.statusCode}")
+            if evaluate_rule_saving_account.errors:
+                return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, evaluate_rule_saving_account.errors, evaluate_rule_saving_account.statusCode)
+            return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
+        
+        if evaluate_rule_saving_account.data.get('CreateInternalTransfers', False) != True:
+            Logger.error(f"Error {MessageException.getErrorByCode(6018, evaluate_rule_saving_account.data.get('ReasonCreateInternalTransfers', "Unknown"))}")
+            return self.__easy_bian_response.easy_error_respond("6018", MessageException.getErrorByCode(6018, evaluate_rule_saving_account.data.get('ReasonCreateInternalTransfers', "Unknown")))
+        
+        clean_param = lambda x: str(x).replace('\n', '')
+        
+        validar_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_validation(body=pagos)
+        if validar_pagos.statusCode != 200:
+            Logger.error(f"{pagos.accountNumber}: payment-services/1.0/create/payment-validation {validar_pagos.statusCode}")
+            Logger.error(f"{pagos.accountNumber}: request: {clean_param(pagos.model_dump())} response: {validar_pagos.data}")
+            Logger.error(f"{pagos.accountNumber}: response: {clean_param(validar_pagos.data)}")
+            if validar_pagos.errors:
+                return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, validar_pagos.errors, validar_pagos.statusCode)
+            else:
+                return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
+        
         debit_cuenta: BaseResponseEntity = await self.__call_payment_order_procedure_payments.payments_initiate(
             channelIdentification=channelIdentification, 
             messageIdentification=messageIdentification,
             requestBody=payment_initiate_request
         )
-        
-        clean_param = lambda x: str(x).replace('\n', '')
         
         if debit_cuenta.statusCode != 200:
             Logger.error(f"{pagos.accountNumber}: payment-order-s/v1/procedure/payments/initiate {debit_cuenta.statusCode}")
@@ -111,19 +150,9 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
             else:
                 return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
         
-        validar_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_validation(body=pagos)
-        if validar_pagos.statusCode != 200:
-            Logger.error(f"{pagos.accountNumber}: payment-order-s/v1/procedure/payments/initiate {validar_pagos.statusCode}")
-            Logger.error(f"{pagos.accountNumber}: request: {clean_param(pagos.model_dump())} response: {validar_pagos.data}")
-            Logger.error(f"{pagos.accountNumber}: response: {clean_param(validar_pagos.data)}")
-            if validar_pagos.errors:
-                return self.__easy_bian_response.easy_general_error_respond(InitiateProcedurePaymentsResponseAdapter, validar_pagos.errors, validar_pagos.statusCode)
-            else:
-                return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
-        
         crear_pagos: BaseResponseEntity = await self.__call_cla_pagos.payment_create(body=pagos)
         if crear_pagos.statusCode != 200:
-            Logger.error(f"{pagos.accountNumber}: payment-order-s/v1/procedure/payments/initiate {crear_pagos.statusCode}")
+            Logger.error(f"{pagos.accountNumber}: payment-services/1.0/create/payment {crear_pagos.statusCode}")
             Logger.error(f"{pagos.accountNumber}: request: {clean_param(pagos.model_dump())}")
             Logger.error(f"{pagos.accountNumber}: response: {clean_param(crear_pagos.data)}")
             if crear_pagos.errors != None:
