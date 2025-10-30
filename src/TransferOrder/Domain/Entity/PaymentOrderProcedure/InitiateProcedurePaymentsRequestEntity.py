@@ -1,5 +1,5 @@
-from typing import Optional, List
 from pydantic import BaseModel
+from typing import List
 
 class AccountHolderEntity(BaseModel):
     CustomerIdentificationNumber: int
@@ -34,4 +34,4 @@ class InitiateProcedurePaymentsEntity(BaseModel):
     PaymentTransactionAmount: float
     
 class InitiateProcedurePaymentsRequestEntity(BaseModel):
-    InitiateProcedurePayments: InitiateProcedurePaymentsEntity
+    CreateProcedurePayments: InitiateProcedurePaymentsEntity

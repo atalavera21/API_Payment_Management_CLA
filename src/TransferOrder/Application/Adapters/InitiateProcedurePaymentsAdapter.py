@@ -1,5 +1,5 @@
 from typing import Optional, List
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from Core.Application.Adpaters.ResponseBianAdapter import ResponseBianAdapter
 
 #========================================================
@@ -48,7 +48,7 @@ class InitiateProcedurePaymentsAdapter(BaseModel):
     LoanDetails: LoanDetailsAdapter
     
 class InitiateProcedurePaymentsRequestAdapter(BaseModel):
-    InitiateProcedurePayments: Optional[InitiateProcedurePaymentsAdapter] = None
+    InitiateProcedurePayments: Optional[InitiateProcedurePaymentsAdapter] = Field(None, alias="CreateProcedurePayments")
     
 #========================================================
 # RESPONSE
@@ -73,4 +73,4 @@ class InitiateProcedurePaymentsResAdapter(BaseModel):
     SavingAccountTransactionDetails: SavingAccountTransactionDetailsAdapter
     
 class InitiateProcedurePaymentsResponseAdapter(ResponseBianAdapter):
-    InitiateProcedurePaymentsResponse: Optional[InitiateProcedurePaymentsResAdapter] = None
+    InitiateProcedurePaymentsResponse: Optional[InitiateProcedurePaymentsResAdapter] = Field(None, alias="CreateProcedurePaymentsResponse")

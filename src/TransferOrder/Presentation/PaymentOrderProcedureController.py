@@ -57,7 +57,7 @@ async def get_data_transf(
             content=jsonable_encoder(EasyResponse.EasyErrorRespond("99","Se ha producido un error inesperado, intente de nuevo mas tarde."))
         )
         
-@PaymentOrderProcedureController.post("/payment-order-procedure/payments/initiate", response_model=InitiateProcedurePaymentsResponseAdapter)
+@PaymentOrderProcedureController.post("/payment-order-procedure/payments/create", response_model=InitiateProcedurePaymentsResponseAdapter)
 async def payments_initiate(
     channelIdentification: Optional[str] = Header(None),
     messageIdentification: Optional[str] = Header(None),
