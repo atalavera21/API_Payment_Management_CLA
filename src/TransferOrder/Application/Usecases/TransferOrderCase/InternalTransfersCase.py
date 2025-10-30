@@ -110,7 +110,7 @@ class InternalTransfersCase(IInternalTransfersCaseApplication):
                     PaymentTransactionAmount=create_internal_transfers_request.CreateInternalTransfers.PaymentTransactionAmount,
                     PaymentTransactionPurposeIdentifier=create_internal_transfers_request.CreateInternalTransfers.PaymentTransactionPurposeIdentifier,
                     Transaction=TransactionEntity(
-                        AdditionalInformation=create_internal_transfers_request.CreateInternalTransfers.Transaction.AdditionalInformation
+                        AdditionalInformation=create_internal_transfers_request.CreateInternalTransfers.Transaction.AdditionalInformation if create_internal_transfers_request.CreateInternalTransfers.Transaction != None else None    
                     )
                 
                 )

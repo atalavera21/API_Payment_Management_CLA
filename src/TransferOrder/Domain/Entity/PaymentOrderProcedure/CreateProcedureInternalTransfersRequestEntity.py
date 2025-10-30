@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional
 
 
 class PartyReferenceEntity(BaseModel):
@@ -35,7 +35,7 @@ class BranchEntity(BaseModel):
     BranchIdentification: int
 
 class TransactionEntity(BaseModel):
-    AdditionalInformation: str
+    AdditionalInformation: Optional[str] = None
 
 class CreateProcedureInternalTransfersEntity(BaseModel):
     PartyReference: PartyReferenceEntity
@@ -46,7 +46,7 @@ class CreateProcedureInternalTransfersEntity(BaseModel):
     Branch: BranchEntity
     PaymentTransactionAmount: float
     PaymentTransactionPurposeIdentifier: int
-    Transaction: TransactionEntity
+    Transaction: Optional[TransactionEntity]=None
 
 class CreateProcedureInternalTransfersRequestEntity(BaseModel):
     CreateProcedureInternalTransfers: CreateProcedureInternalTransfersEntity
