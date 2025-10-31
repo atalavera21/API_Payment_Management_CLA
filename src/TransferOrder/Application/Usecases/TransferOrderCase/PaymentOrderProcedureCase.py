@@ -120,8 +120,8 @@ class PaymentOrderProcedureCase(IPaymentOrderProcedureApplication):
             return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098))
         
         if evaluate_rule_saving_account.data.get('CreateInternalTransfers', False) != True:
-            Logger.error(f"Error {MessageException.getErrorByCode(6018, evaluate_rule_saving_account.data.get('ReasonCreateInternalTransfers', "Unknown"))}")
-            return self.__easy_bian_response.easy_error_respond("6018", MessageException.getErrorByCode(6018, evaluate_rule_saving_account.data.get('ReasonCreateInternalTransfers', "Unknown")))
+            Logger.error(f"Error {MessageException.getErrorByCode(6018, evaluate_rule_saving_account.data.get('ReasonCreateInternalTransfers', 'Unknown'))}")
+            return self.__easy_bian_response.easy_error_respond("6018", MessageException.getErrorByCode(6018, evaluate_rule_saving_account.data.get('ReasonCreateInternalTransfers', 'Unknown')))
         
         clean_param = lambda x: str(x).replace('\n', '')
         
