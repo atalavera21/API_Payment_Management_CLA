@@ -71,12 +71,12 @@ class InternalTransfersCase(IInternalTransfersCaseApplication):
             return self.__easy_bian_response.easy_error_respond("4098", MessageException.getErrorByCode(4098)) 
         
         if evaluate_rules_payer.data.get('CreateInternalTransfers', False) != True:
-            Logger.error(f"Error {MessageException.getErrorByCode(6018, evaluate_rules_payer.data.get('ReasonCreateInternalTransfers', "Unknown"))}")
-            return self.__easy_bian_response.easy_error_respond("6018", MessageException.getErrorByCode(6018, evaluate_rules_payer.data.get('ReasonCreateInternalTransfers', "Unknown")))
+            Logger.error(f"Error {MessageException.getErrorByCode(6018, evaluate_rules_payer.data.get('ReasonCreateInternalTransfers', 'Unknown'))}")
+            return self.__easy_bian_response.easy_error_respond("6018", MessageException.getErrorByCode(6018, evaluate_rules_payer.data.get('ReasonCreateInternalTransfers', 'Unknown')))
         
         if evaluate_rules_payee.data.get('ReceiveInternalTransfers', False) != True:
-            Logger.error(f"Error {MessageException.getErrorByCode(6019, evaluate_rules_payer.data.get('ReasonReceiveInternalTransfers', "Unknown"))}")
-            return self.__easy_bian_response.easy_error_respond("6019", MessageException.getErrorByCode(6019, evaluate_rules_payer.data.get('ReasonReceiveInternalTransfers', "Unknown")))
+            Logger.error(f"Error {MessageException.getErrorByCode(6019, evaluate_rules_payer.data.get('ReasonReceiveInternalTransfers', 'Unknown'))}")
+            return self.__easy_bian_response.easy_error_respond("6019", MessageException.getErrorByCode(6019, evaluate_rules_payer.data.get('ReasonReceiveInternalTransfers', 'Unknown')))
         
         create_transfers: BaseResponseEntity = await self.__call_payment_order_internal_transfers.create(
             channel_identification=channel_identification,
