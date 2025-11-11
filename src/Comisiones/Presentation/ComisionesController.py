@@ -17,7 +17,7 @@ import logging
 from typing import Optional
   
 EasyResponse = EasyResponseHelper()
-ComisionesController = APIRouter(tags=["internal-transfers"])
+ComisionesController = APIRouter(tags=["BQ - InternalTransfers"])
 
 Logger = logging.getLogger(__name__)
 console_handler = logging.StreamHandler()

@@ -8,6 +8,7 @@ from TransferOrder.Application.TransferOrderApplicationSetting import TransferOr
 from TransferOrder.Presentation.PaymentOrderProcedureController import PaymentOrderProcedureController
 from TransferOrder.Presentation.TransferOrderController import TransferOrderController
 from TransferOrder.Presentation.ContactSweepController import ContactSweepController
+from TransferOrder.Presentation.InternalTransfersController import InternalTransfersController
 
 from Core.Application.Adpaters.ResponseAdapter import ResponseAdapter
 from Core.Application.CoreApplicationSetting import CoreApplicationSetting
@@ -56,6 +57,7 @@ TransferOrderApplicationSetting()
 app.include_router(TransferOrderController, prefix=context_path)
 app.include_router(ContactSweepController, prefix=context_path)
 app.include_router(PaymentOrderProcedureController, prefix=context_path)
+app.include_router(InternalTransfersController, prefix=context_path)
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0")

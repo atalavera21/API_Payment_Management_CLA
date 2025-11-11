@@ -12,7 +12,7 @@ class PaymentOrderProcedurePaymentsCommand(IPaymentOrderProcedurePaymentsInfrast
         
     async def payments_initiate(self, channelIdentification: str, messageIdentification: str, requestBody: InitiateProcedurePaymentsRequestEntity)->BaseResponseEntity:
         self.__http_client.http(ProcedureSettings.PAYMENT_ORDER_URL.value
-            ).endpoint("payment-order-s/v1/procedure/payments/initiate"
+            ).endpoint("payment-order-s/v1/procedure/payments/create"
             ).headers({
                 "channelIdentification": channelIdentification,
                 "messageIdentification": messageIdentification,
@@ -22,7 +22,7 @@ class PaymentOrderProcedurePaymentsCommand(IPaymentOrderProcedurePaymentsInfrast
         
         return BaseResponseEntity(
             statusCode=result.StatusCode,
-            data=result.Content.get('InitiateProcedurePaymentsResponse')
+            data=result.Content.get('CreateProcedurePaymentsResponse')
             if result.StatusCode == 200 else None,
             errors=[BianErrorResponseEntity(**item) for item in result.Content.get('errors', [])]
             if result.StatusCode != 200 and result.Content != None and result.Content.get('errors', None) != None and result.StatusCode != 401 else None

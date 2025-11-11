@@ -34,7 +34,9 @@ class MessageException:
         6014: "El monto total a transferir es incorrecto.",
         6015: "El monto de la comisión es incorrecto.",
         6016: "Traza de consulta inválida, debe contener valores hexadecimales.",
-        6017: "Error al crear la orden de transferencia."
+        6017: "Error al crear la orden de transferencia.",
+        6018: "Hubo un error en la cuenta origen (##)",
+        6019: "Hubo un error en la cuenta destino (##)"
     }
     
     @classmethod
