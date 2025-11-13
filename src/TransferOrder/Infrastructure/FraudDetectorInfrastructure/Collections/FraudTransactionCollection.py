@@ -1,37 +1,58 @@
 from pydantic import BaseModel
 from typing import Optional
 
-class ClienteOrigenCollection(BaseModel):
-    idCliente: int = 0
-    idCuenta: int = 0
-    idTipoCuenta: int = 0
-    cNumeroCuenta: str = "string"
+class TransactionAmountCollection(BaseModel):
+    AmountValue: float
+    Currency: str
 
-class ClienteDestinoCollection(BaseModel):
-    idCliente: int = 0
-    idCuenta: int = 0
-    idTipoCuenta: int = 0
-    cNombreCompleto: str = "string"
-    cTelefono: str = "string"
 
-class UbicacionCollection(BaseModel):
-    cUbicacion: str = "string"
-    cGeolocalizacionLatitud: str = "string"
-    cGeolocalizacionLongitud: str = "string"
+class TransactionCollection(BaseModel):
+    TransactionId: str
+    TransactionType: str
+    TransactionAmount: TransactionAmountCollection
+    TransactionDateTime: str
+    TransactionStatus: str
+    TransactionPurpose: Optional[str] = None
+    TransactionModality: Optional[str] = None
+
+class PartyCollection(BaseModel):
+    PartyId: str
+    AccountId: str
+    AccountNumber: str
+    AccountType: str
+
+
+class ChannelCollection(BaseModel):
+    ChannelType: str
+    ChannelIdentifier: str
+    ApplicationVersion: Optional[str] = None
+
+
+class DeviceCollection(BaseModel):
+    DeviceId: str
+    DeviceType: str
+    OperatingSystem: Optional[str] = None
+
+
+class GeographicLocationCollection(BaseModel):
+    Latitude: str
+    Longitude: str
+
+
+class NetworkLocationCollection(BaseModel):
+    IpAddress: str
+    NetworkType: str
+
+
+class LocationCollection(BaseModel):
+    GeographicLocation: GeographicLocationCollection
+    NetworkLocation: NetworkLocationCollection
+
 
 class FraudTransactionCollection(BaseModel):
-    idTransaction: int = 0
-    idMoneda: int = 0
-    idCanal: int = 0
-    cTipoTransaccion: str = "string"
-    cModalidadTransaccion: str = "string"
-    cEstadoTransaccion: str = "string"
-    dFechaHora: str = "string"
-    nMonto: float = 0
-    cMetodoCargaRetiro: str = "string"
-    cDispositivoId: str = "string"
-    cIP: str = "string"
-    ClienteOrigen: ClienteOrigenCollection
-    ClienteDestino: ClienteDestinoCollection
-    Ubicacion: UbicacionCollection
-
+    Transaction: TransactionCollection
+    InitiatingParty: PartyCollection
+    CounterParty: PartyCollection
+    Channel: ChannelCollection
+    Device: DeviceCollection
+    Location: LocationCollection
