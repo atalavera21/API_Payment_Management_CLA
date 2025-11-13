@@ -5,7 +5,7 @@ from Core.Application.Interfaces.IHttpClientApplication import IHttpClientApplic
 from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureExternalTransfersRiskAssesment import IPaymentOrderProcedureExternalTransfersRiskAssesment
-from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
+from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, CurrencyDetailsCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
 from datetime import datetime, timezone
 
@@ -40,7 +40,11 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
                         TransactionType="FUNDS_TRANSFER_INTERN",
                         TransactionAmount=TransactionAmountCollection(
                             AmountValue=request_external.CreateExternalTransfers.Transaction.Amount.Value,
-                            Currency= "PEN" if create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1 else "USD",
+                            CurrencyDetails= CurrencyDetailsCollection(
+                                CurrencyInternalIdentifier= int(create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1),
+                                CurrencyName= ( "SOLES" if create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1 else "DOLARES"),
+                                Currency=( "PEN" if create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1 else "USD")
+                            )
                         ),
                         TransactionDateTime= now_utc.isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
                         TransactionStatus="PENDING",

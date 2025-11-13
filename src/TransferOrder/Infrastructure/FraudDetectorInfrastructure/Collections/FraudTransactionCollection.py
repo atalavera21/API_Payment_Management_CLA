@@ -1,9 +1,14 @@
 from pydantic import BaseModel
 from typing import Optional
 
+class CurrencyDetailsCollection(BaseModel):
+    CurrencyInternalIdentifier:Optional[int]
+    CurrencyName:Optional[str]
+    Currency:Optional[str]
+
 class TransactionAmountCollection(BaseModel):
     AmountValue: float
-    Currency: str
+    CurrencyDetails: CurrencyDetailsCollection
 
 
 class TransactionCollection(BaseModel):

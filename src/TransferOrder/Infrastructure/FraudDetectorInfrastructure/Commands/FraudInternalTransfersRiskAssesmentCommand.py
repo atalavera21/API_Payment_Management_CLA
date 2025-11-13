@@ -7,7 +7,7 @@ from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureInternalTransfersRiskAssesment import IPaymentOrderProcedureInternalTransfersRiskAssesment
 
-from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
+from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, CurrencyDetailsCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
 from datetime import datetime, timezone
 
@@ -41,11 +41,11 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
                         TransactionType="FUNDS_TRANSFER_INTERN",
                         TransactionAmount=TransactionAmountCollection(
                             AmountValue=request_body.CreateProcedureInternalTransfers.PaymentTransactionAmount,
-                            Currency=(
-                                "PEN"
-                                if request_body.CreateProcedureInternalTransfers.Payer.CurrencyDetails.CurrencyInternalIdentifier == 1
-                                else "USD"
-                            ),
+                            CurrencyDetails= CurrencyDetailsCollection(
+                                CurrencyInternalIdentifier= int(request_body.CreateProcedureInternalTransfers.Payer.CurrencyDetails.CurrencyInternalIdentifier),
+                                CurrencyName= ( "SOLES" if request_body.CreateProcedureInternalTransfers.Payer.CurrencyDetails.CurrencyInternalIdentifier == 1 else "DOLARES"),
+                                Currency=( "PEN" if request_body.CreateProcedureInternalTransfers.Payer.CurrencyDetails.CurrencyInternalIdentifier == 1 else "USD")
+                            )
                         ),
                         TransactionDateTime=now_utc.isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
                         TransactionStatus="PENDING",
@@ -87,7 +87,6 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
                 )
             )
 
-            
             self.__http_client.http(fraud_url).endpoint(
                 "fraud-diagnosis-s/v1/operation-review/transactions/evaluate"
             ).headers({
@@ -97,12 +96,11 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
                 "userIdentity": str(request_body.CreateProcedureInternalTransfers.AccountHolders[0].CustomerIdentificationNumber)
             })
 
-            body_dict = body_request.model_dump(exclude_none=True)     
+            body_dict = body_request.model_dump(exclude_none=True)  
             result: Optional[HttpResponseEntity] = None
             try:
-                result = await self.__http_client.post(body=body_dict)
+                result = await self.__http_client.post(body=body_dict)    
             except Exception as e:
-                print(e)
                 return BaseResponseEntity(
                     statusCode=500,
                     data={"fraud_evaluation": "SKIPPED", "reason": str(e)},
