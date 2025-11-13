@@ -48,11 +48,13 @@ class LocationCollection(BaseModel):
     GeographicLocation: GeographicLocationCollection
     NetworkLocation: NetworkLocationCollection
 
-
-class FraudTransactionCollection(BaseModel):
+class EvaluateOperationReviewTransactionCollection(BaseModel):
     Transaction: TransactionCollection
     InitiatingParty: PartyCollection
     CounterParty: PartyCollection
     Channel: ChannelCollection
     Device: DeviceCollection
     Location: LocationCollection
+
+class FraudTransactionCollection(BaseModel):
+    EvaluateOperationReviewTransaction: EvaluateOperationReviewTransactionCollection

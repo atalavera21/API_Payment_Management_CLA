@@ -7,7 +7,7 @@ from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureInternalTransfersRiskAssesment import IPaymentOrderProcedureInternalTransfersRiskAssesment
 
-from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, DeviceCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
+from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
 from datetime import datetime, timezone
 
@@ -35,52 +35,54 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
         try:
             now_utc = datetime.now(timezone.utc)
             body_request = FraudTransactionCollection(
-                Transaction=TransactionCollection(
-                    TransactionId=str(message_identification),
-                    TransactionType="FUNDS_TRANSFER_INTERN",
-                    TransactionAmount=TransactionAmountCollection(
-                        AmountValue=request_body.CreateProcedureInternalTransfers.PaymentTransactionAmount,
-                        Currency=(
-                            "PEN"
-                            if request_body.CreateProcedureInternalTransfers.Payer.CurrencyDetails.CurrencyInternalIdentifier == 1
-                            else "USD"
+                EvaluateOperationReviewTransaction = EvaluateOperationReviewTransactionCollection(
+                    Transaction=TransactionCollection(
+                        TransactionId=str(message_identification),
+                        TransactionType="FUNDS_TRANSFER_INTERN",
+                        TransactionAmount=TransactionAmountCollection(
+                            AmountValue=request_body.CreateProcedureInternalTransfers.PaymentTransactionAmount,
+                            Currency=(
+                                "PEN"
+                                if request_body.CreateProcedureInternalTransfers.Payer.CurrencyDetails.CurrencyInternalIdentifier == 1
+                                else "USD"
+                            ),
                         ),
+                        TransactionDateTime=now_utc.isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
+                        TransactionStatus="PENDING",
+                        TransactionPurpose="PROPOSITO",
+                        TransactionModality="INMEDIATA"
                     ),
-                    TransactionDateTime=now_utc.isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
-                    TransactionStatus="PENDING",
-                    TransactionPurpose="PROPOSITO",
-                    TransactionModality="INMEDIATA"
-                ),
-                InitiatingParty=PartyCollection(
-                    PartyId=str(request_body.CreateProcedureInternalTransfers.AccountHolders[0].CustomerIdentificationNumber),
-                    AccountId=str(request_body.CreateProcedureInternalTransfers.Payer.AccountDetails.AccountIdentification),
-                    AccountNumber=str(request_body.CreateProcedureInternalTransfers.Payer.AccountDetails.AccountIdentification),
-                    AccountType="CUENTA DESCONOCIDA"
-                ),
-                CounterParty=PartyCollection(
-                    PartyId=str(1),
-                    AccountId=str(request_body.CreateProcedureInternalTransfers.Payee.AccountDetails.AccountIdentification),
-                    AccountNumber=str(request_body.CreateProcedureInternalTransfers.Payee.AccountDetails.AccountIdentification),
-                    AccountType="CUENTA DESCONOCIDA"
-                ),
-                Channel=ChannelCollection(
-                    ChannelType="MOBILE_APP",
-                    ChannelIdentifier=str(channel_identification),
-                    ApplicationVersion=str("1.1.1")
-                ),
-                Device=DeviceCollection(
-                    DeviceId=(request_internal.CreateInternalTransfers.Device.Identity if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'Identity') else ""),
-                    DeviceType="MOBILE",
-                    OperatingSystem="Android"
-                ),
-                Location=LocationCollection(
-                    GeographicLocation=GeographicLocationCollection(
-                        Latitude=(request_internal.CreateInternalTransfers.Device.GeolocationLatitude if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'GeolocationLatitude') else ""),
-                        Longitude=(request_internal.CreateInternalTransfers.Device.GeolocationLongitude if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'GeolocationLongitude') else "")
+                    InitiatingParty=PartyCollection(
+                        PartyId=str(request_body.CreateProcedureInternalTransfers.AccountHolders[0].CustomerIdentificationNumber),
+                        AccountId=str(request_body.CreateProcedureInternalTransfers.Payer.AccountDetails.AccountIdentification),
+                        AccountNumber=str(request_body.CreateProcedureInternalTransfers.Payer.AccountDetails.AccountIdentification),
+                        AccountType="CUENTA DESCONOCIDA"
                     ),
-                    NetworkLocation=NetworkLocationCollection(
-                        IpAddress=(request_internal.CreateInternalTransfers.Device.IpAddress if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'IpAddress') else ""),
-                        NetworkType="WIFI"
+                    CounterParty=PartyCollection(
+                        PartyId=str(1),
+                        AccountId=str(request_body.CreateProcedureInternalTransfers.Payee.AccountDetails.AccountIdentification),
+                        AccountNumber=str(request_body.CreateProcedureInternalTransfers.Payee.AccountDetails.AccountIdentification),
+                        AccountType="CUENTA DESCONOCIDA"
+                    ),
+                    Channel=ChannelCollection(
+                        ChannelType="MOBILE_APP",
+                        ChannelIdentifier=str(channel_identification),
+                        ApplicationVersion=str("1.1.1")
+                    ),
+                    Device=DeviceCollection(
+                        DeviceId=(request_internal.CreateInternalTransfers.Device.Identity if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'Identity') else ""),
+                        DeviceType="MOBILE",
+                        OperatingSystem="Android"
+                    ),
+                    Location=LocationCollection(
+                        GeographicLocation=GeographicLocationCollection(
+                            Latitude=(request_internal.CreateInternalTransfers.Device.GeolocationLatitude if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'GeolocationLatitude') else ""),
+                            Longitude=(request_internal.CreateInternalTransfers.Device.GeolocationLongitude if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'GeolocationLongitude') else "")
+                        ),
+                        NetworkLocation=NetworkLocationCollection(
+                            IpAddress=(request_internal.CreateInternalTransfers.Device.IpAddress if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'IpAddress') else ""),
+                            NetworkType="WIFI"
+                        )
                     )
                 )
             )
@@ -95,12 +97,12 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
                 "userIdentity": str(request_body.CreateProcedureInternalTransfers.AccountHolders[0].CustomerIdentificationNumber)
             })
 
-            body_dict = body_request.model_dump(exclude_none=True)
-
+            body_dict = body_request.model_dump(exclude_none=True)     
             result: Optional[HttpResponseEntity] = None
             try:
                 result = await self.__http_client.post(body=body_dict)
             except Exception as e:
+                print(e)
                 return BaseResponseEntity(
                     statusCode=500,
                     data={"fraud_evaluation": "SKIPPED", "reason": str(e)},

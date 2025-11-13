@@ -5,7 +5,7 @@ from Core.Application.Interfaces.IHttpClientApplication import IHttpClientApplic
 from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureExternalTransfersRiskAssesment import IPaymentOrderProcedureExternalTransfersRiskAssesment
-from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, DeviceCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
+from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
 from datetime import datetime, timezone
 
@@ -34,48 +34,50 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
             now_utc = datetime.now(timezone.utc)
             create_external = request_body["CreateExternalTransfers"]
             body_request = FraudTransactionCollection(
-                Transaction= TransactionCollection(
-                    TransactionId=str(message_identification),
-                    TransactionType="FUNDS_TRANSFER_INTERN",
-                    TransactionAmount=TransactionAmountCollection(
-                        AmountValue=request_external.CreateExternalTransfers.Transaction.Amount.Value,
-                        Currency= "PEN" if create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1 else "USD",
+                EvaluateOperationReviewTransaction = EvaluateOperationReviewTransactionCollection(
+                    Transaction= TransactionCollection(
+                        TransactionId=str(message_identification),
+                        TransactionType="FUNDS_TRANSFER_INTERN",
+                        TransactionAmount=TransactionAmountCollection(
+                            AmountValue=request_external.CreateExternalTransfers.Transaction.Amount.Value,
+                            Currency= "PEN" if create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1 else "USD",
+                        ),
+                        TransactionDateTime= now_utc.isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
+                        TransactionStatus="PENDING",
+                        TransactionPurpose="PROPOSITO",
+                        TransactionModality="INMEDIATA"
                     ),
-                    TransactionDateTime= now_utc.isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
-                    TransactionStatus="PENDING",
-                    TransactionPurpose="PROPOSITO",
-                    TransactionModality="INMEDIATA"
-                ),
-                InitiatingParty= PartyCollection(
-                    PartyId=str(user_identity),
-                    AccountId=str(id_cuenta_debtor),
-                    AccountNumber=str(id_cuenta_debtor),
-                    AccountType= "CUENTA DESCONOCIDA"
-                ),
-                CounterParty= PartyCollection(
-                    PartyId=str(1),
-                    AccountId=str(create_external["Creditor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
-                    AccountNumber=str(create_external["Creditor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
-                    AccountType= "CUENTA DESCONOCIDA"
-                ),
-                Channel=ChannelCollection(
-                    ChannelType="MOBILE_APP",
-                    ChannelIdentifier=str(channel_identification),
-                    ApplicationVersion=str("1.1.1")
-                ),
-                Device=DeviceCollection(
-                    DeviceId=(request_external.CreateExternalTransfers.Device.Identity if request_body.CreateProcedureInternalTransfers.Device and hasattr(request_body.CreateProcedureInternalTransfers.Device, 'Identity') else ""),
-                    DeviceType="MOBILE",
-                    OperatingSystem="Android"
-                ),
-                Location=LocationCollection(
-                    GeographicLocation=GeographicLocationCollection(
-                        Latitude=(request_external.CreateExternalTransfers.Device.GeolocationLatitude if request_external.CreateExternalTransfers.Device and hasattr(request_external.CreateExternalTransfers.Device, 'GeolocationLatitude') else ""),
-                        Longitude=(request_external.CreateExternalTransfers.Device.GeolocationLongitude if request_external.CreateExternalTransfers.Device and hasattr(request_external.CreateExternalTransfers.Device, 'GeolocationLongitude') else "")
+                    InitiatingParty= PartyCollection(
+                        PartyId=str(user_identity),
+                        AccountId=str(id_cuenta_debtor),
+                        AccountNumber=str(id_cuenta_debtor),
+                        AccountType= "CUENTA DESCONOCIDA"
                     ),
-                    NetworkLocation=NetworkLocationCollection(
-                        IpAddress=(request_external.CreateExternalTransfers.Device.IpAddress if request_body.CreateProcedureInternalTransfers.Device and hasattr(request_body.CreateProcedureInternalTransfers.Device, 'IpAddress') else ""),
-                        NetworkType="WIFI"
+                    CounterParty= PartyCollection(
+                        PartyId=str(1),
+                        AccountId=str(create_external["Creditor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
+                        AccountNumber=str(create_external["Creditor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
+                        AccountType= "CUENTA DESCONOCIDA"
+                    ),
+                    Channel=ChannelCollection(
+                        ChannelType="MOBILE_APP",
+                        ChannelIdentifier=str(channel_identification),
+                        ApplicationVersion=str("1.1.1")
+                    ),
+                    Device=DeviceCollection(
+                        DeviceId=(request_external.CreateExternalTransfers.Device.Identity if request_body.CreateProcedureInternalTransfers.Device and hasattr(request_body.CreateProcedureInternalTransfers.Device, 'Identity') else ""),
+                        DeviceType="MOBILE",
+                        OperatingSystem="Android"
+                    ),
+                    Location=LocationCollection(
+                        GeographicLocation=GeographicLocationCollection(
+                            Latitude=(request_external.CreateExternalTransfers.Device.GeolocationLatitude if request_external.CreateExternalTransfers.Device and hasattr(request_external.CreateExternalTransfers.Device, 'GeolocationLatitude') else ""),
+                            Longitude=(request_external.CreateExternalTransfers.Device.GeolocationLongitude if request_external.CreateExternalTransfers.Device and hasattr(request_external.CreateExternalTransfers.Device, 'GeolocationLongitude') else "")
+                        ),
+                        NetworkLocation=NetworkLocationCollection(
+                            IpAddress=(request_external.CreateExternalTransfers.Device.IpAddress if request_body.CreateProcedureInternalTransfers.Device and hasattr(request_body.CreateProcedureInternalTransfers.Device, 'IpAddress') else ""),
+                            NetworkType="WIFI"
+                        )
                     )
                 )
             )
