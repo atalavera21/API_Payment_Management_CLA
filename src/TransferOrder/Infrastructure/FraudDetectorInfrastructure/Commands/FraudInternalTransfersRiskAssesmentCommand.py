@@ -97,13 +97,10 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
             })
 
             body_dict = body_request.model_dump(exclude_none=True)
-            print(body_dict)     
             result: Optional[HttpResponseEntity] = None
             try:
-                result = await self.__http_client.post(body=body_dict)
-                print(result)     
+                result = await self.__http_client.post(body=body_dict)   
             except Exception as e:
-                print(e)
                 return BaseResponseEntity(
                     statusCode=500,
                     data={"fraud_evaluation": "SKIPPED", "reason": str(e)},
