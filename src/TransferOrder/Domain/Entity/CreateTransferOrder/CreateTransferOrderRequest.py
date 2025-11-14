@@ -23,12 +23,22 @@ class MoneyTransferInstruction(BaseModel):
 class PartyReference(BaseModel):
     Identification: Optional[int]
 
+class DeviceEntity(BaseModel):
+    Identity: Optional[str] = None
+    IpAddress: Optional[str] = None
+    DeviceType : Optional[str] = None
+    Ubication: Optional[str] = None
+    GeolocationLatitude: Optional[str] = None
+    GeolocationLongitude: Optional[str] = None
+
 class CreateExternalTransfers(BaseModel):
     Debtor: Optional[Debtor]
     Transaction: Optional[Transaction]
     PartyReference: Optional[PartyReference]
     MoneyTransferInstruction: Optional[MoneyTransferInstruction]
     CurrencyInternalIdentifier: Optional[int]
+    Device: Optional[DeviceEntity] = None
+
 
 class CreateTransferOrderRequest(BaseModel):
     CreateExternalTransfers: Optional[CreateExternalTransfers]

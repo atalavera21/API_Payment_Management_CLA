@@ -42,6 +42,14 @@ class BranchAdapter(BaseModel):
 class TransactionAdapter(BaseModel):
     AdditionalInformation: Optional[str]=None
 
+class DeviceEntity(BaseModel):
+    Identity: Optional[str] = None
+    IpAddress: Optional[str] = None
+    DeviceType : Optional[str] = None
+    Ubication: Optional[str] = None
+    GeolocationLatitude: Optional[str] = None
+    GeolocationLongitude: Optional[str] = None
+
 class CreateInternalTransfersAdapter(BaseModel):
     PartyReference: Optional[PartyReferenceAdapter]=None
     AccountHolders: Optional[List[AccountHolderAdapter]]=None
@@ -52,6 +60,7 @@ class CreateInternalTransfersAdapter(BaseModel):
     PaymentTransactionAmount: Optional[float]=None
     PaymentTransactionPurposeIdentifier: Optional[int]=None
     Transaction: Optional[TransactionAdapter]=None
+    Device: Optional[DeviceEntity] = None
 
 class CreateInternalTransfersRequestAdapter(BaseModel):
     CreateInternalTransfers: Optional[CreateInternalTransfersAdapter]=None
