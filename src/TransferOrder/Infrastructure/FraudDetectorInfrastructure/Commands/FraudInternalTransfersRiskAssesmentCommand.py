@@ -10,14 +10,19 @@ from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureInternalTransfersRisk
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, CurrencyDetailsCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
 from datetime import datetime, timezone
+from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Auth.AuthCognito import AuthCognito
 
 class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalTransfersRiskAssesment):
     def __init__(self):
         self.__http_client: IHttpClientApplication = get_dependency(IHttpClientApplication)
 
     async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: CreateProcedureInternalTransfersRequestEntity, request_internal: CreateInternalTransfersRequestAdapter) -> None:
+        
+        token = await AuthCognito().get_token()
+        
         fraud_url = FraudDetectorSetting.FRAUD_DETECTOR_URL.value
-        fraud_token = FraudDetectorSetting.FRAUD_DETECTOR_TOKEN.value
+        # fraud_token = FraudDetectorSetting.FRAUD_DETECTOR_TOKEN.value
+        fraud_token = token
 
         if fraud_url == 'None' or fraud_token == 'None':
             error_message = "Faltan variables de entorno requeridas para fraude"
