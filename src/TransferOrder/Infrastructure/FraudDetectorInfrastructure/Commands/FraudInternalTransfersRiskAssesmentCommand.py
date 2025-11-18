@@ -20,7 +20,7 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
         
         token = await AuthCognito().get_token()
         
-        fraud_url = FraudDetectorSetting.FRAUD_DETECTOR_URL.value
+        fraud_url = FraudDetectorSetting.FRAUD_DETECTOR_RESOURCE_URL.value
         # fraud_token = FraudDetectorSetting.FRAUD_DETECTOR_TOKEN.value
         fraud_token = token
 

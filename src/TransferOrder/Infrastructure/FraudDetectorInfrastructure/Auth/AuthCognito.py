@@ -1,36 +1,44 @@
 from typing import Optional
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
-from Core.Domain.Commons.CognitoTokenCacheCommon import CognitoTokenCacheCommon
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from Core.Application.Interfaces.IHttpClientApplication import IHttpClientApplication
 from Core.Domain.Commons.DependencyContainer import get_dependency
+import datetime
+import base64
 
 class AuthCognito:
+
+    token = None
+    expires_at = None
 
     def __init__(self):
         self.__http_client: IHttpClientApplication = get_dependency(IHttpClientApplication)
 
     async def get_token(self) -> Optional[str]:
         try:
-            cached_token = CognitoTokenCacheCommon.get()
+            cached_token = AuthCognito.get()
             if cached_token:
                 return cached_token
+            
+            cognito_url = FraudDetectorSetting.FRAUD_DETECTOR_AUTH_URL.value
+            cognito_user = FraudDetectorSetting.FRAUD_DETECTOR_AUTH_USER.value
+            cognito_passwd = FraudDetectorSetting.FRAUD_DETECTOR_AUTH_PASSWORD.value
+            cognito_scope = FraudDetectorSetting.FRAUD_DETECTOR_AUTH_SCOPE.value
+            cognito_type = FraudDetectorSetting.FRAUD_DETECTOR_AUTH_GRANT_TYPE.value
 
-            cognito_url = FraudDetectorSetting.COGNITO_AUTH_URL.value
-            cognito_token = FraudDetectorSetting.COGNITO_AUTH_TOKEN.value
-            cognito_type = FraudDetectorSetting.COGNITO_AUTH_TYPE.value
-
-            if cognito_url in (None, "None") or cognito_token in (None, "None") or cognito_type in (None, "None"):
+            if cognito_url in (None, "None") or cognito_user in (None, "None") or cognito_passwd in (None, "None") or cognito_scope in (None, "None") or cognito_type in (None, "None"):
                 return None
-
+            
             body_dict = {
-                "grant_type": cognito_type
+                "grant_type": cognito_type,
+                "scope": cognito_scope
             }
+            
+            credentials_raw = f"{cognito_user}:{cognito_passwd}"
+            credentials_b64 = base64.b64encode(credentials_raw.encode()).decode()
 
-            self.__http_client.http(cognito_url).endpoint("/oauth2/token").headers({
-                "Content-Type": "application/x-www-form-urlencoded",
-                "Authorization": f"Basic {cognito_token}",
-                "Cookie": "XSRF-TOKEN=388c0546-2980-4225-8971-4db56d59dc70"
+            self.__http_client.http(cognito_url).endpoint("oauth2/token").headers({
+                "Authorization": f"Basic {credentials_b64}",
             })
 
             result: Optional[HttpResponseEntity] = await self.__http_client.post_form(body=body_dict)
@@ -41,9 +49,25 @@ class AuthCognito:
             access_token = result.Content.get("access_token")
             expires_in = result.Content.get("expires_in")
 
-            CognitoTokenCacheCommon.set(access_token, expires_in)
+            AuthCognito.set(access_token, expires_in)
 
             return access_token
 
         except Exception:
             return None
+    
+    @staticmethod
+    def get():
+        if AuthCognito.token and AuthCognito.expires_at:
+            if datetime.datetime.utcnow() < AuthCognito.expires_at:
+                return AuthCognito.token
+        return None
+
+    @staticmethod
+    def set(token: str, expires_in_seconds: int):
+        AuthCognito.token = token
+        AuthCognito.expires_at = (
+            datetime.datetime.utcnow() + datetime.timedelta(seconds=expires_in_seconds)
+        )
+
+
