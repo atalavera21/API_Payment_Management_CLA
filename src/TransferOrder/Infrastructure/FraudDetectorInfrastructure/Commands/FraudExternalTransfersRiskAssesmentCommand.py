@@ -92,7 +92,7 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
             )
             
             self.__http_client.http(fraud_url).endpoint(
-                "/fraud-diagnosis-s/v1/operation-review/transactions/evaluate"
+                "fraud-diagnosis-s/v1/operation-review/transactions/evaluate"
             ).headers({
                 "Authorization": f"Bearer {fraud_token}",
                 "channelIdentification": channel_identification,
