@@ -86,3 +86,10 @@ class HttpClientUsecase(IHttpClientApplication):
         self.__cleaner()
         url = f"{self.__base_url}/{self.__endpoint}"
         return await self.__ApiClient.patch_async(url, data=body, params=self.__params, headers=self.__headers)
+    
+    async def post_form(self, body=None) -> HttpResponseEntity:
+        self.__cleaner()
+        url = f"{self.__base_url}/{self.__endpoint}"
+        return await self.__ApiClient.post_form_async(
+            url, data=body, params=self.__params, headers=self.__headers
+        )
