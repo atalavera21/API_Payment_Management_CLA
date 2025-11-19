@@ -67,3 +67,18 @@ class HttpClientContext(IHttpClientInfrastructure):
                 Headers=response.headers,
                 Url=str(response.url)
             )    
+
+    async def post_form_async(self, url: str, data=None, params=None, headers=None) -> HttpResponseEntity:
+        async with httpx.AsyncClient(timeout=self.__timeout) as client:
+            response = await client.post(url, data=data, params=params, headers=headers)
+            try:
+                content = response.json()
+            except:
+                content = None
+
+            return HttpResponseEntity(
+                StatusCode=response.status_code,
+                Content=content,
+                Headers=response.headers,
+                Url=str(response.url)
+            )

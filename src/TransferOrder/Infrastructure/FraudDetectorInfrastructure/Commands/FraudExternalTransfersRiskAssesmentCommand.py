@@ -8,14 +8,19 @@ from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureExternalTransfersRisk
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, CurrencyDetailsCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
 from datetime import datetime, timezone
+from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Auth.AuthCognito import AuthCognito
 
 class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalTransfersRiskAssesment):
     def __init__(self):
         self.__http_client: IHttpClientApplication = get_dependency(IHttpClientApplication)
 
     async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: Dict[str, Any], request_external:CreateTransferOrderRequest, user_identity: str, id_cuenta_debtor:str) -> None:
-        fraud_url = FraudDetectorSetting.FRAUD_DETECTOR_URL.value
-        fraud_token = FraudDetectorSetting.FRAUD_DETECTOR_TOKEN.value
+        
+        token = await AuthCognito().get_token()
+        
+        fraud_url = FraudDetectorSetting.FRAUD_DETECTOR_RESOURCE_URL.value
+        # fraud_token = FraudDetectorSetting.FRAUD_DETECTOR_TOKEN.value
+        fraud_token = token
 
         if fraud_url == 'None' or fraud_token == 'None':
             error_message = "Faltan variables de entorno requeridas para fraude"
@@ -87,7 +92,7 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
             )
             
             self.__http_client.http(fraud_url).endpoint(
-                "/fraud-diagnosis-s/v1/operation-review/transactions/evaluate"
+                "fraud-diagnosis-s/v1/operation-review/transactions/evaluate"
             ).headers({
                 "Authorization": f"Bearer {fraud_token}",
                 "channelIdentification": channel_identification,
