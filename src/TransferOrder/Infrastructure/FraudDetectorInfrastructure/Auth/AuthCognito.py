@@ -20,11 +20,11 @@ class AuthCognito:
             if cached_token:
                 return cached_token
             
-            cognito_url = FraudDetectorSetting.FRAUD_DETECTOR_AUTH_URL.value
-            cognito_user = FraudDetectorSetting.FRAUD_DETECTOR_AUTH_USER.value
-            cognito_passwd = FraudDetectorSetting.FRAUD_DETECTOR_AUTH_PASSWORD.value
-            cognito_scope = FraudDetectorSetting.FRAUD_DETECTOR_AUTH_SCOPE.value
-            cognito_type = FraudDetectorSetting.FRAUD_DETECTOR_AUTH_GRANT_TYPE.value
+            cognito_url = FraudDetectorSetting.FRAUD_DETECTOR_COGNITO_AUTH_URL.value
+            cognito_user = FraudDetectorSetting.FRAUD_DETECTOR_COGNITO_AUTH_USER.value
+            cognito_passwd = FraudDetectorSetting.FRAUD_DETECTOR_COGNITO_AUTH_PASSWORD.value
+            cognito_scope = FraudDetectorSetting.FRAUD_DETECTOR_COGNITO_AUTH_SCOPE.value
+            cognito_type = FraudDetectorSetting.FRAUD_DETECTOR_COGNITO_AUTH_GRANT_TYPE.value
 
             if cognito_url in (None, "None") or cognito_user in (None, "None") or cognito_passwd in (None, "None") or cognito_scope in (None, "None") or cognito_type in (None, "None"):
                 return None
