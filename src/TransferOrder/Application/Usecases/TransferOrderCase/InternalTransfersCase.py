@@ -10,6 +10,7 @@ from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Commons.MessageException import MessageException
 import logging
 import asyncio
+from TransferOrder.Application.Mappers.DeviceMapper import DeviceMapper
 
 from TransferOrder.Domain.Entity.PaymentOrderProcedure.CreateProcedureInternalTransfersRequestEntity import *
 
@@ -116,13 +117,15 @@ class InternalTransfersCase(IInternalTransfersCaseApplication):
                 )
         )
 
+        device = DeviceMapper.to_entity(create_internal_transfers_request.CreateInternalTransfers.Device)
+
         if channel_identification == "11":
             asyncio.create_task(
                     self.__call_internal_transfers_risk_assesment.evaluate_risk(
                         channel_identification=channel_identification,
                         message_identification=message_identification,
                         request_body= operation,
-                        request_internal=create_internal_transfers_request
+                        device=device
                     )
             )
 

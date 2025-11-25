@@ -1,5 +1,5 @@
 from typing import Optional
-from TransferOrder.Application.Adapters.CreateInternalTransfersAdapter import CreateInternalTransfersRequestAdapter
+from TransferOrder.Domain.Entity.Device.DeviceEntity import DeviceEntity
 from TransferOrder.Domain.Entity.PaymentOrderProcedure.CreateProcedureInternalTransfersRequestEntity import CreateProcedureInternalTransfersRequestEntity
 from Core.Domain.Entities.ApiResponses.BaseResponseEntity import BaseResponseEntity, BianErrorResponseEntity
 from Core.Application.Interfaces.IHttpClientApplication import IHttpClientApplication
@@ -7,7 +7,7 @@ from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureInternalTransfersRiskAssesment import IPaymentOrderProcedureInternalTransfersRiskAssesment
 
-from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, CurrencyDetailsCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
+from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, CurrencyDetailsCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, DeviceTypeInfoCollection, GeolocationAddressDetailsCollection, PartyCollection, TransactionAmountCollection, TransactionCollection, NaturalPersonCollection, ContactCollection, PersonNameCollection
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
 from datetime import datetime, timezone
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Auth.AuthCognito import AuthCognito
@@ -16,7 +16,7 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
     def __init__(self):
         self.__http_client: IHttpClientApplication = get_dependency(IHttpClientApplication)
 
-    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: CreateProcedureInternalTransfersRequestEntity, request_internal: CreateInternalTransfersRequestAdapter) -> None:
+    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: CreateProcedureInternalTransfersRequestEntity, device: DeviceEntity) -> None:
         
         token = await AuthCognito().get_token()
         
@@ -64,30 +64,28 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
                         AccountType="CUENTA DESCONOCIDA"
                     ),
                     CounterParty=PartyCollection(
-                        PartyId=str(1),
                         AccountId=str(request_body.CreateProcedureInternalTransfers.Payee.AccountDetails.AccountIdentification),
                         AccountNumber=str(request_body.CreateProcedureInternalTransfers.Payee.AccountDetails.AccountIdentification),
-                        AccountType="CUENTA DESCONOCIDA"
+                        AccountType="CUENTA DESCONOCIDA",
+                        NaturalPerson=NaturalPersonCollection(
+                            PersonName=PersonNameCollection(),
+                            Contact=ContactCollection()
+                        )
                     ),
                     Channel=ChannelCollection(
                         ChannelType="MOBILE_APP",
+                        ChannelCode=int(channel_identification),
                         ChannelIdentifier=str(channel_identification),
                         ApplicationVersion=str("1.1.1")
                     ),
-                    Device=DeviceCollection(
-                        DeviceId=(request_internal.CreateInternalTransfers.Device.Identity if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'Identity') else ""),
-                        DeviceType="MOBILE",
-                        OperatingSystem="Android"
-                    ),
-                    Location=LocationCollection(
-                        GeographicLocation=GeographicLocationCollection(
-                            Latitude=(request_internal.CreateInternalTransfers.Device.GeolocationLatitude if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'GeolocationLatitude') else ""),
-                            Longitude=(request_internal.CreateInternalTransfers.Device.GeolocationLongitude if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'GeolocationLongitude') else "")
+                    Device = DeviceCollection(
+                        DeviceIdentifier=(device.DeviceIdentifier if device else None),
+                        Type=DeviceTypeInfoCollection(TypeIdentifier=(device.DeviceType.TypeIdentifier if device and device.Type else 0)),
+                        GeolocationAddressDetails=GeolocationAddressDetailsCollection(
+                            LatitudeAddress=(device.Geolocation.LatitudeAddress if device and device.Geolocation else None),
+                            LongitudeAddress=(device.Geolocation.LongitudeAddress if device and device.Geolocation else None)
                         ),
-                        NetworkLocation=NetworkLocationCollection(
-                            IpAddress=(request_internal.CreateInternalTransfers.Device.IpAddress if request_internal.CreateInternalTransfers.Device and hasattr(request_internal.CreateInternalTransfers.Device, 'IpAddress') else ""),
-                            NetworkType="WIFI"
-                        )
+                        DeviceAddress=(device.DeviceAddress if device else None)
                     )
                 )
             )

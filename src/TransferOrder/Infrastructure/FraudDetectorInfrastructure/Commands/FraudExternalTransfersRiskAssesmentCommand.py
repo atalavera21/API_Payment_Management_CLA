@@ -5,7 +5,7 @@ from Core.Application.Interfaces.IHttpClientApplication import IHttpClientApplic
 from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureExternalTransfersRiskAssesment import IPaymentOrderProcedureExternalTransfersRiskAssesment
-from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, CurrencyDetailsCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
+from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, CurrencyDetailsCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, PartyCollection, TransactionAmountCollection, TransactionCollection, NaturalPersonCollection, ContactCollection, PersonNameCollection, DeviceTypeInfoCollection, GeolocationAddressDetailsCollection
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
 from datetime import datetime, timezone
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Auth.AuthCognito import AuthCognito
@@ -63,31 +63,30 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
                         AccountType= "CUENTA DESCONOCIDA"
                     ),
                     CounterParty= PartyCollection(
-                        PartyId=str(1),
                         AccountId=str(create_external["Creditor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
                         AccountNumber=str(create_external["Creditor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
-                        AccountType= "CUENTA DESCONOCIDA"
+                        AccountType= "CUENTA DESCONOCIDA",
+                        NaturalPerson=NaturalPersonCollection(
+                            PersonName=PersonNameCollection(FullName=str(create_external["Creditor"]["PersonName"]["FullName"])),
+                            Contact=ContactCollection(PhoneNumber=str(create_external["Creditor"]["Contact"]["MobileNumber"]))
+                        )
                     ),
                     Channel=ChannelCollection(
                         ChannelType="MOBILE_APP",
+                        ChannelCode=int(channel_identification),
                         ChannelIdentifier=str(channel_identification),
                         ApplicationVersion=str("1.1.1")
                     ),
-                    Device=DeviceCollection(
-                        DeviceId=(request_external.CreateExternalTransfers.Device.Identity if request_body.CreateProcedureInternalTransfers.Device and hasattr(request_body.CreateProcedureInternalTransfers.Device, 'Identity') else ""),
-                        DeviceType="MOBILE",
-                        OperatingSystem="Android"
-                    ),
-                    Location=LocationCollection(
-                        GeographicLocation=GeographicLocationCollection(
-                            Latitude=(request_external.CreateExternalTransfers.Device.GeolocationLatitude if request_external.CreateExternalTransfers.Device and hasattr(request_external.CreateExternalTransfers.Device, 'GeolocationLatitude') else ""),
-                            Longitude=(request_external.CreateExternalTransfers.Device.GeolocationLongitude if request_external.CreateExternalTransfers.Device and hasattr(request_external.CreateExternalTransfers.Device, 'GeolocationLongitude') else "")
+                    Device = DeviceCollection(
+                        DeviceIdentifier=(request_external.CreateExternalTransfers.Device.DeviceIdentifier if request_external.CreateExternalTransfers.Device else None),
+                        Type=DeviceTypeInfoCollection(TypeIdentifier=(request_external.CreateExternalTransfers.Device.Type.TypeIdentifier if request_external.CreateExternalTransfers.Device and request_external.CreateExternalTransfers.Device.Type else 0)),
+                        GeolocationAddressDetails=GeolocationAddressDetailsCollection(
+                            LatitudeAddress=(request_external.CreateExternalTransfers.Device.GeolocationAddressDetails.LatitudeAddress if request_external.CreateExternalTransfers.Device and request_external.CreateExternalTransfers.Device.GeolocationAddressDetails else None),
+                            LongitudeAddress=(request_external.CreateExternalTransfers.Device.GeolocationAddressDetails.LongitudeAddress if request_external.CreateExternalTransfers.Device and request_external.CreateExternalTransfers.Device.GeolocationAddressDetails else None)
                         ),
-                        NetworkLocation=NetworkLocationCollection(
-                            IpAddress=(request_external.CreateExternalTransfers.Device.IpAddress if request_body.CreateProcedureInternalTransfers.Device and hasattr(request_body.CreateProcedureInternalTransfers.Device, 'IpAddress') else ""),
-                            NetworkType="WIFI"
-                        )
+                        DeviceAddress=(request_external.CreateExternalTransfers.Device.DeviceAddress if request_external.CreateExternalTransfers.Device else None)
                     )
+
                 )
             )
             
