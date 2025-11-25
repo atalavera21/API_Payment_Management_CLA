@@ -80,7 +80,7 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
                     ),
                     Device = DeviceCollection(
                         DeviceIdentifier=(device.DeviceIdentifier if device else None),
-                        Type=DeviceTypeInfoCollection(TypeIdentifier=(device.DeviceType.TypeIdentifier if device and device.Type else 0)),
+                        Type=DeviceTypeInfoCollection(TypeIdentifier=(device.DeviceType.TypeIdentifier if device and device.DeviceType else 0)),
                         GeolocationAddressDetails=GeolocationAddressDetailsCollection(
                             LatitudeAddress=(device.Geolocation.LatitudeAddress if device and device.Geolocation else None),
                             LongitudeAddress=(device.Geolocation.LongitudeAddress if device and device.Geolocation else None)

@@ -1,5 +1,5 @@
 from typing import Any, Dict, Optional
-from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest import CreateTransferOrderRequest
+from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest import DeviceAdapter
 from Core.Domain.Entities.ApiResponses.BaseResponseEntity import BaseResponseEntity, BianErrorResponseEntity
 from Core.Application.Interfaces.IHttpClientApplication import IHttpClientApplication
 from Core.Domain.Commons.DependencyContainer import get_dependency
@@ -14,7 +14,7 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
     def __init__(self):
         self.__http_client: IHttpClientApplication = get_dependency(IHttpClientApplication)
 
-    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: Dict[str, Any], request_external:CreateTransferOrderRequest, user_identity: str, id_cuenta_debtor:str) -> None:
+    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: Dict[str, Any], device: DeviceAdapter, user_identity: str, id_cuenta_debtor:str) -> None:
         
         token = await AuthCognito().get_token()
         
@@ -44,7 +44,7 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
                         TransactionId=str(message_identification),
                         TransactionType="FUNDS_TRANSFER_INTERN",
                         TransactionAmount=TransactionAmountCollection(
-                            AmountValue=request_external.CreateExternalTransfers.Transaction.Amount.Value,
+                            AmountValue=float(create_external["Amount"]["Value"]),
                             CurrencyDetails= CurrencyDetailsCollection(
                                 CurrencyInternalIdentifier= int(create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1),
                                 CurrencyName= ( "SOLES" if create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1 else "DOLARES"),
@@ -78,13 +78,13 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
                         ApplicationVersion=str("1.1.1")
                     ),
                     Device = DeviceCollection(
-                        DeviceIdentifier=(request_external.CreateExternalTransfers.Device.DeviceIdentifier if request_external.CreateExternalTransfers.Device else None),
-                        Type=DeviceTypeInfoCollection(TypeIdentifier=(request_external.CreateExternalTransfers.Device.Type.TypeIdentifier if request_external.CreateExternalTransfers.Device and request_external.CreateExternalTransfers.Device.Type else 0)),
+                        DeviceIdentifier=(device.DeviceIdentifier if device else None),
+                        Type=DeviceTypeInfoCollection(TypeIdentifier=(device.Type.TypeIdentifier if device and device.Type else 0)),
                         GeolocationAddressDetails=GeolocationAddressDetailsCollection(
-                            LatitudeAddress=(request_external.CreateExternalTransfers.Device.GeolocationAddressDetails.LatitudeAddress if request_external.CreateExternalTransfers.Device and request_external.CreateExternalTransfers.Device.GeolocationAddressDetails else None),
-                            LongitudeAddress=(request_external.CreateExternalTransfers.Device.GeolocationAddressDetails.LongitudeAddress if request_external.CreateExternalTransfers.Device and request_external.CreateExternalTransfers.Device.GeolocationAddressDetails else None)
+                            LatitudeAddress=(device.GeolocationAddressDetails.LatitudeAddress if device and device.GeolocationAddressDetails else None),
+                            LongitudeAddress=(device.GeolocationAddressDetails.LongitudeAddress if device and device.GeolocationAddressDetails else None)
                         ),
-                        DeviceAddress=(request_external.CreateExternalTransfers.Device.DeviceAddress if request_external.CreateExternalTransfers.Device else None)
+                        DeviceAddress=(device.DeviceAddress if device else None)
                     )
 
                 )

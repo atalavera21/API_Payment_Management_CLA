@@ -10,17 +10,34 @@ class DeviceMapper:
         datos = input
 
         entity = DeviceEntity(
-            DeviceIdentifier=datos.DeviceIdentifier,
-            DeviceAddress=datos.DeviceAddress,
-            Geolocation=GeolocationEntity(
-                LatitudeAddress= datos.GeolocationAddressDetails.LatitudeAddress,
-                LongitudeAddress=datos.GeolocationAddressDetails.LongitudeAddress
-            ),
-            DeviceType=DeviceTypeEntity(
-                TypeIdentifier=(
-                    datos.Type.TypeIdentifier
-                    if datos.Type else None
+            DeviceIdentifier=getattr(datos, "DeviceIdentifier", None),
+            DeviceAddress=getattr(datos, "DeviceAddress", None),
+            Geolocation=(
+                GeolocationEntity(
+                    LatitudeAddress=getattr(
+                        getattr(datos, "GeolocationAddressDetails", None),
+                        "LatitudeAddress",
+                        None
+                    ),
+                    LongitudeAddress=getattr(
+                        getattr(datos, "GeolocationAddressDetails", None),
+                        "LongitudeAddress",
+                        None
+                    )
                 )
+                if getattr(datos, "GeolocationAddressDetails", None)
+                else None
+            ),
+            DeviceType=(
+                DeviceTypeEntity(
+                    TypeIdentifier=getattr(
+                        getattr(datos, "Type", None),
+                        "TypeIdentifier",
+                        None
+                    )
+                )
+                if getattr(datos, "Type", None)
+                else None
             )
         )
 
