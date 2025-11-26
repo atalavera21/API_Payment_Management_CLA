@@ -1,11 +1,11 @@
 from typing import Any, Dict, Optional
-from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest import CreateTransferOrderRequest
+from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest import DeviceAdapter
 from Core.Domain.Entities.ApiResponses.BaseResponseEntity import BaseResponseEntity, BianErrorResponseEntity
 from Core.Application.Interfaces.IHttpClientApplication import IHttpClientApplication
 from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Entities.HttpResponseEntity import HttpResponseEntity
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureExternalTransfersRiskAssesment import IPaymentOrderProcedureExternalTransfersRiskAssesment
-from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, CurrencyDetailsCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, GeographicLocationCollection, LocationCollection, NetworkLocationCollection, PartyCollection, TransactionAmountCollection, TransactionCollection
+from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, CurrencyDetailsCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, PartyCollection, TransactionAmountCollection, TransactionCollection, NaturalPersonCollection, ContactCollection, PersonNameCollection, DeviceTypeInfoCollection, GeolocationAddressDetailsCollection
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
 from datetime import datetime, timezone
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Auth.AuthCognito import AuthCognito
@@ -14,7 +14,7 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
     def __init__(self):
         self.__http_client: IHttpClientApplication = get_dependency(IHttpClientApplication)
 
-    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: Dict[str, Any], request_external:CreateTransferOrderRequest, user_identity: str, id_cuenta_debtor:str) -> None:
+    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: Dict[str, Any], device: DeviceAdapter, user_identity: str, id_cuenta_debtor:str) -> None:
         
         token = await AuthCognito().get_token()
         
@@ -44,7 +44,7 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
                         TransactionId=str(message_identification),
                         TransactionType="FUNDS_TRANSFER_INTERN",
                         TransactionAmount=TransactionAmountCollection(
-                            AmountValue=request_external.CreateExternalTransfers.Transaction.Amount.Value,
+                            AmountValue=float(create_external["Amount"]["Value"]),
                             CurrencyDetails= CurrencyDetailsCollection(
                                 CurrencyInternalIdentifier= int(create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1),
                                 CurrencyName= ( "SOLES" if create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1 else "DOLARES"),
@@ -63,31 +63,30 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
                         AccountType= "CUENTA DESCONOCIDA"
                     ),
                     CounterParty= PartyCollection(
-                        PartyId=str(1),
                         AccountId=str(create_external["Creditor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
                         AccountNumber=str(create_external["Creditor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
-                        AccountType= "CUENTA DESCONOCIDA"
+                        AccountType= "CUENTA DESCONOCIDA",
+                        NaturalPerson=NaturalPersonCollection(
+                            PersonName=PersonNameCollection(FullName=str(create_external["Creditor"]["PersonName"]["FullName"])),
+                            Contact=ContactCollection(PhoneNumber=str(create_external["Creditor"]["Contact"]["MobileNumber"]))
+                        )
                     ),
                     Channel=ChannelCollection(
                         ChannelType="MOBILE_APP",
+                        ChannelCode=int(channel_identification),
                         ChannelIdentifier=str(channel_identification),
                         ApplicationVersion=str("1.1.1")
                     ),
-                    Device=DeviceCollection(
-                        DeviceId=(request_external.CreateExternalTransfers.Device.Identity if request_body.CreateProcedureInternalTransfers.Device and hasattr(request_body.CreateProcedureInternalTransfers.Device, 'Identity') else ""),
-                        DeviceType="MOBILE",
-                        OperatingSystem="Android"
-                    ),
-                    Location=LocationCollection(
-                        GeographicLocation=GeographicLocationCollection(
-                            Latitude=(request_external.CreateExternalTransfers.Device.GeolocationLatitude if request_external.CreateExternalTransfers.Device and hasattr(request_external.CreateExternalTransfers.Device, 'GeolocationLatitude') else ""),
-                            Longitude=(request_external.CreateExternalTransfers.Device.GeolocationLongitude if request_external.CreateExternalTransfers.Device and hasattr(request_external.CreateExternalTransfers.Device, 'GeolocationLongitude') else "")
+                    Device = DeviceCollection(
+                        DeviceIdentifier=(device.DeviceIdentifier if device else None),
+                        Type=DeviceTypeInfoCollection(TypeIdentifier=(device.Type.TypeIdentifier if device and device.Type else 0)),
+                        GeolocationAddressDetails=GeolocationAddressDetailsCollection(
+                            LatitudeAddress=(device.GeolocationAddressDetails.LatitudeAddress if device and device.GeolocationAddressDetails else None),
+                            LongitudeAddress=(device.GeolocationAddressDetails.LongitudeAddress if device and device.GeolocationAddressDetails else None)
                         ),
-                        NetworkLocation=NetworkLocationCollection(
-                            IpAddress=(request_external.CreateExternalTransfers.Device.IpAddress if request_body.CreateProcedureInternalTransfers.Device and hasattr(request_body.CreateProcedureInternalTransfers.Device, 'IpAddress') else ""),
-                            NetworkType="WIFI"
-                        )
+                        DeviceAddress=(device.DeviceAddress if device else None)
                     )
+
                 )
             )
             
