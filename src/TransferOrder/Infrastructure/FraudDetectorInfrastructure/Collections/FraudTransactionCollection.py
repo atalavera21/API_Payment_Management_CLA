@@ -34,7 +34,7 @@ class PartyCollection(BaseModel):
     PartyId: Optional[str] = None
     AccountId: str
     AccountNumber: str
-    AccountType: str
+    AccountType: Optional[str] = None
     AccountTypeCode: Optional[int] = None
     PartyType: Optional[str] = None
     PartyTypeCode: Optional[int] = None
