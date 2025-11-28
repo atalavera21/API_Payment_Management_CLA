@@ -380,9 +380,7 @@ class TransferOrderCase(ITransferOrderCaseApplication):
                         channel_identification=channelIdentification,
                         message_identification=messageIdentification,
                         request_body= operation,
-                        device=request.CreateExternalTransfers.Device,
-                        user_identity=str(consulta_transf_data.debtorId),
-                        id_cuenta_debtor=id_cuenta_debtor
+                        device=request.CreateExternalTransfers.Device
                     )
                 )
 

@@ -8,13 +8,14 @@ from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureExternalTransfersRisk
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudTransactionCollection import ChannelCollection, CurrencyDetailsCollection, DeviceCollection, EvaluateOperationReviewTransactionCollection, FraudTransactionCollection, PartyCollection, TransactionAmountCollection, TransactionCollection, NaturalPersonCollection, ContactCollection, PersonNameCollection, DeviceTypeInfoCollection, GeolocationAddressDetailsCollection
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
 from datetime import datetime, timezone
+import uuid
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Auth.AuthCognito import AuthCognito
 
 class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalTransfersRiskAssesment):
     def __init__(self):
         self.__http_client: IHttpClientApplication = get_dependency(IHttpClientApplication)
 
-    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: Dict[str, Any], device: DeviceAdapter, user_identity: str, id_cuenta_debtor:str) -> None:
+    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: Dict[str, Any], device: DeviceAdapter) -> None:
         
         token = await AuthCognito().get_token()
         
@@ -42,40 +43,37 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
                 EvaluateOperationReviewTransaction = EvaluateOperationReviewTransactionCollection(
                     Transaction= TransactionCollection(
                         TransactionId=str(message_identification),
-                        TransactionType="FUNDS_TRANSFER_INTERN",
+                        TransactionType="TRANSFERENCIA INTERBANCARIA",
                         TransactionAmount=TransactionAmountCollection(
                             AmountValue=float(create_external["Amount"]["Value"]),
                             CurrencyDetails= CurrencyDetailsCollection(
-                                CurrencyInternalIdentifier= int(create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1),
-                                CurrencyName= ( "SOLES" if create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1 else "DOLARES"),
-                                Currency=( "PEN" if create_external["CurrencyDetails"]["CurrencyCodeIdentifier"] == 1 else "USD")
+                                CurrencyInternalIdentifier= int(create_external["CurrencyDetails"]["CurrencyInternalIdentifier"]),
+                                CurrencyName= ( "SOLES" if create_external["CurrencyDetails"]["CurrencyInternalIdentifier"] == 1 else "DOLARES"),
+                                Currency=( "PEN" if create_external["CurrencyDetails"]["CurrencyInternalIdentifier"] == 1 else "USD")
                             )
                         ),
                         TransactionDateTime= now_utc.isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
-                        TransactionStatus="PENDING",
-                        TransactionPurpose="PROPOSITO",
+                        TransactionStatus="PENDIENTE",
+                        TransactionPurpose=str(create_external["Transaction"]["PurposeCode"]),
                         TransactionModality="INMEDIATA"
                     ),
                     InitiatingParty= PartyCollection(
-                        PartyId=str(user_identity),
-                        AccountId=str(id_cuenta_debtor),
-                        AccountNumber=str(id_cuenta_debtor),
-                        AccountType= "CUENTA DESCONOCIDA"
+                        PartyId=str(create_external["Debtor"]["PersonIdentification"]["IdentityCardNumber"]),
+                        AccountId=str(create_external["Debtor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
+                        AccountNumber=str(create_external["Debtor"]["Account"]["CCIIdentification"])
                     ),
                     CounterParty= PartyCollection(
                         AccountId=str(create_external["Creditor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
-                        AccountNumber=str(create_external["Creditor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
-                        AccountType= "CUENTA DESCONOCIDA",
+                        AccountNumber=str(create_external["Creditor"]["Account"]["CCIIdentification"]),
                         NaturalPerson=NaturalPersonCollection(
                             PersonName=PersonNameCollection(FullName=str(create_external["Creditor"]["PersonName"]["FullName"])),
                             Contact=ContactCollection(PhoneNumber=str(create_external["Creditor"]["Contact"]["MobileNumber"]))
                         )
                     ),
                     Channel=ChannelCollection(
-                        ChannelType="MOBILE_APP",
+                        ChannelType="APP",
                         ChannelCode=int(channel_identification),
-                        ChannelIdentifier=str(channel_identification),
-                        ApplicationVersion=str("1.1.1")
+                        ChannelIdentifier=str(channel_identification)
                     ),
                     Device = DeviceCollection(
                         DeviceIdentifier=(device.DeviceIdentifier if device else None),
@@ -96,7 +94,7 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
                 "Authorization": f"Bearer {fraud_token}",
                 "channelIdentification": channel_identification,
                 "messageIdentification": message_identification,
-                "userIdentity": str(user_identity)
+                "userIdentity": str(uuid.uuid4())
             })
 
             body_dict = body_request.model_dump(exclude_none=True)

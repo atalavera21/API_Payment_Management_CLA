@@ -11,6 +11,7 @@ from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Collections.FraudT
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.FraudDetectorSetting import FraudDetectorSetting
 from datetime import datetime, timezone
 from TransferOrder.Infrastructure.FraudDetectorInfrastructure.Auth.AuthCognito import AuthCognito
+import uuid
 
 class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalTransfersRiskAssesment):
     def __init__(self):
@@ -43,7 +44,7 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
                 EvaluateOperationReviewTransaction = EvaluateOperationReviewTransactionCollection(
                     Transaction=TransactionCollection(
                         TransactionId=str(message_identification),
-                        TransactionType="FUNDS_TRANSFER_INTERN",
+                        TransactionType="TRANSFERENCIA INTERNA",
                         TransactionAmount=TransactionAmountCollection(
                             AmountValue=request_body.CreateProcedureInternalTransfers.PaymentTransactionAmount,
                             CurrencyDetails= CurrencyDetailsCollection(
@@ -53,30 +54,26 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
                             )
                         ),
                         TransactionDateTime=now_utc.isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
-                        TransactionStatus="PENDING",
-                        TransactionPurpose="PROPOSITO",
+                        TransactionStatus="PENDIENTE",
                         TransactionModality="INMEDIATA"
                     ),
                     InitiatingParty=PartyCollection(
                         PartyId=str(request_body.CreateProcedureInternalTransfers.AccountHolders[0].CustomerIdentificationNumber),
                         AccountId=str(request_body.CreateProcedureInternalTransfers.Payer.AccountDetails.AccountIdentification),
-                        AccountNumber=str(request_body.CreateProcedureInternalTransfers.Payer.AccountDetails.AccountIdentification),
-                        AccountType="CUENTA DESCONOCIDA"
+                        AccountNumber=str(request_body.CreateProcedureInternalTransfers.Payer.AccountDetails.AccountIdentification)
                     ),
                     CounterParty=PartyCollection(
                         AccountId=str(request_body.CreateProcedureInternalTransfers.Payee.AccountDetails.AccountIdentification),
                         AccountNumber=str(request_body.CreateProcedureInternalTransfers.Payee.AccountDetails.AccountIdentification),
-                        AccountType="CUENTA DESCONOCIDA",
                         NaturalPerson=NaturalPersonCollection(
                             PersonName=PersonNameCollection(),
                             Contact=ContactCollection()
                         )
                     ),
                     Channel=ChannelCollection(
-                        ChannelType="MOBILE_APP",
+                        ChannelType="APP",
                         ChannelCode=int(channel_identification),
-                        ChannelIdentifier=str(channel_identification),
-                        ApplicationVersion=str("1.1.1")
+                        ChannelIdentifier=str(channel_identification)
                     ),
                     Device = DeviceCollection(
                         DeviceIdentifier=(device.DeviceIdentifier if device else None),
@@ -96,7 +93,7 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
                 "Authorization": f"Bearer {fraud_token}",
                 "channelIdentification": channel_identification,
                 "messageIdentification": message_identification,
-                "userIdentity": str(request_body.CreateProcedureInternalTransfers.AccountHolders[0].CustomerIdentificationNumber)
+                "userIdentity": str(uuid.uuid4())
             })
 
             body_dict = body_request.model_dump(exclude_none=True)
