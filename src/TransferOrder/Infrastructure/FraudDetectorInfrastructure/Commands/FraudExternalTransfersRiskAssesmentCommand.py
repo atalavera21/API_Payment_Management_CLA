@@ -58,7 +58,6 @@ class FraudExternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureExternalT
                         TransactionModality="INMEDIATA"
                     ),
                     InitiatingParty= PartyCollection(
-                        PartyId=str(create_external["Debtor"]["PersonIdentification"]["IdentityCardNumber"]),
                         AccountId=str(create_external["Debtor"]["Account"]["CCIIdentification"][6:-2].lstrip('0')),
                         AccountNumber=str(create_external["Debtor"]["Account"]["CCIIdentification"])
                     ),
