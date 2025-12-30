@@ -2,6 +2,7 @@ from TransferOrder.Domain.Entity.SavingAccount.EvaluateAuthorizationRulesRequest
 from TransferOrder.Application.Adapters.CreateInternalTransfersAdapter import CreateInternalTransfersRequestAdapter, CreateInternalTransfersResponseAdapter, CreateInternalTransfersRes, AccountBalanceAdapter, MoneyTransferInstructionAdapter, MoneyTransferInstructionAmountAdapter, CommissionAdapter, CommissionAmountAdapter, MoneyTransferTransactionAdapter, MoneyTransferTransactionAmountAdapter
 from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureInternalTransfersInfrastructure import IPaymentOrderProcedureInternalTransfersInfrastructure
 from TransferOrder.Application.Interfaces.IInternalTransfersCaseApplication import IInternalTransfersCaseApplication
+from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureInternalTransfersRiskAssesment import IPaymentOrderProcedureInternalTransfersRiskAssesment
 from TransferOrder.Domain.Interfaces.ISavingAccountInfrastructure import ISavingAccountInfrastructure
 from Core.Domain.Entities.ApiResponses.BaseResponseEntity import BaseResponseEntity
 from Core.Application.Helpers.EasyBianResponseHelper import EasyBianResponseHelper
@@ -9,6 +10,7 @@ from Core.Domain.Commons.DependencyContainer import get_dependency
 from Core.Domain.Commons.MessageException import MessageException
 import logging
 import asyncio
+from TransferOrder.Application.Mappers.DeviceMapper import DeviceMapper
 
 from TransferOrder.Domain.Entity.PaymentOrderProcedure.CreateProcedureInternalTransfersRequestEntity import *
 
@@ -23,6 +25,8 @@ class InternalTransfersCase(IInternalTransfersCaseApplication):
         self.__call_payment_order_internal_transfers: IPaymentOrderProcedureInternalTransfersInfrastructure = get_dependency(IPaymentOrderProcedureInternalTransfersInfrastructure)
         self.__call_saving_account: ISavingAccountInfrastructure = get_dependency(ISavingAccountInfrastructure)
         self.__easy_bian_response = EasyBianResponseHelper()
+        self.__call_internal_transfers_risk_assesment: IPaymentOrderProcedureInternalTransfersRiskAssesment = get_dependency(IPaymentOrderProcedureInternalTransfersRiskAssesment)
+
         
     async def create_internal_transfers(self, channel_identification: str, message_identification: str, create_internal_transfers_request: CreateInternalTransfersRequestAdapter) -> CreateInternalTransfersResponseAdapter:
         evaluate_rules_payer, evaluate_rules_payee = await asyncio.gather(
@@ -78,10 +82,7 @@ class InternalTransfersCase(IInternalTransfersCaseApplication):
             Logger.error(f"Error {MessageException.getErrorByCode(6019, evaluate_rules_payer.data.get('ReasonReceiveInternalTransfers', 'Unknown'))}")
             return self.__easy_bian_response.easy_error_respond("6019", MessageException.getErrorByCode(6019, evaluate_rules_payer.data.get('ReasonReceiveInternalTransfers', 'Unknown')))
         
-        create_transfers: BaseResponseEntity = await self.__call_payment_order_internal_transfers.create(
-            channel_identification=channel_identification,
-            message_identification=message_identification,
-            request_body=CreateProcedureInternalTransfersRequestEntity(
+        operation = CreateProcedureInternalTransfersRequestEntity(
                 CreateProcedureInternalTransfers=CreateProcedureInternalTransfersEntity(
                     PartyReference=PartyReferenceEntity(
                         Identification=create_internal_transfers_request.CreateInternalTransfers.PartyReference.Identification
@@ -114,7 +115,24 @@ class InternalTransfersCase(IInternalTransfersCaseApplication):
                     )
                 
                 )
+        )
+
+        device = DeviceMapper.to_entity(create_internal_transfers_request.CreateInternalTransfers.Device)
+
+        if channel_identification == "11":
+            asyncio.create_task(
+                    self.__call_internal_transfers_risk_assesment.evaluate_risk(
+                        channel_identification=channel_identification,
+                        message_identification=message_identification,
+                        request_body= operation,
+                        device=device
+                    )
             )
+
+        create_transfers: BaseResponseEntity = await self.__call_payment_order_internal_transfers.create(
+            channel_identification=channel_identification,
+            message_identification=message_identification,
+            request_body= operation
         )
         
         if create_transfers.statusCode != 200:

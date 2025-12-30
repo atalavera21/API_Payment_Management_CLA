@@ -54,3 +54,7 @@ class IHttpClientApplication(ABC):
     @abstractmethod
     async def patch(self, body=None) -> HttpResponseEntity:
         pass
+
+    @abstractmethod
+    async def post_form(self, body=None) -> HttpResponseEntity:
+        pass

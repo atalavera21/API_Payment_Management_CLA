@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime
 import json
 import textwrap
@@ -21,6 +22,7 @@ from TransferOrder.Domain.Interfaces.IMailServiceInfrastructure import IMailServ
 from TransferOrder.Domain.Interfaces.IPaymentExecutionServiceFeeQueryInfrasctucture import IPaymentExecutionServiceFeeQueryInfrasctucture
 from TransferOrder.Domain.Interfaces.IPaymentInitiationSCommandInfrastructure import IPaymentInitiationSCommandInfrastructure
 from TransferOrder.Domain.Interfaces.IPaymentOrderCommandInfrastructure import IPaymentOrderCommandInfrastructure
+from TransferOrder.Domain.Interfaces.IPaymentOrderProcedureExternalTransfersRiskAssesment import IPaymentOrderProcedureExternalTransfersRiskAssesment
 from TransferOrder.Domain.Interfaces.ITransferOrderInfrastructure import ITransferOrderInfrastructure
 from Core.Application.Interfaces.ILoggerApplication import ILoggerApplication as IMainLoggerApplication
 
@@ -53,6 +55,8 @@ class TransferOrderCase(ITransferOrderCaseApplication):
         self.__mongo_main_logger: IMainLoggerApplication = get_dependency(IMainLoggerApplication)
         self.__call_payment_execution_service_fee_query: HttpResponseEntity = get_dependency(IPaymentExecutionServiceFeeQueryInfrasctucture)
         self.__call_payment_order_command: HttpResponseEntity = get_dependency(IPaymentOrderCommandInfrastructure)
+        self.__call_external_transfers_risk_assesment: IPaymentOrderProcedureExternalTransfersRiskAssesment = get_dependency(IPaymentOrderProcedureExternalTransfersRiskAssesment)
+
     
     async def contact_sweep_evaluate(self, channelIdentification:Optional[str], messageIdentification:Optional[str], request:Optional[ContactSweepRequestEntity]) -> ResponseAdapter:
         
@@ -353,11 +357,7 @@ class TransferOrderCase(ITransferOrderCaseApplication):
         trace_encoded = self.__common_helper.ConvertToNumericStringTrace(json_consulta_request["messageIdentification"])
         
         try:
-            
-            generar_orden_response: HttpResponseEntity = await self.__call_payment_order_command.payment_transfer_create(
-                channelIdentification=channelIdentification,
-                messageIdentification=json_consulta_request["cceTrace"],
-                request_data=self.__common_helper.prepare_create_transfer_request_body(
+            operation = self.__common_helper.prepare_create_transfer_request_body(
                     request_data,
                     trace_encoded,
                     json_consulta_transf_response,
@@ -373,6 +373,21 @@ class TransferOrderCase(ITransferOrderCaseApplication):
                     creditor_cci,
                     TransferOrderCaseSettings.CLA_BCR_ENTITY_CODE.value
                 )
+            
+            if channelIdentification == "11":
+                asyncio.create_task(
+                    self.__call_external_transfers_risk_assesment.evaluate_risk(
+                        channel_identification=channelIdentification,
+                        message_identification=messageIdentification,
+                        request_body= operation,
+                        device=request.CreateExternalTransfers.Device
+                    )
+                )
+
+            generar_orden_response: HttpResponseEntity = await self.__call_payment_order_command.payment_transfer_create(
+                channelIdentification=channelIdentification,
+                messageIdentification=json_consulta_request["cceTrace"],
+                request_data= operation
             )
             
             if 'errors' in generar_orden_response.Content:
