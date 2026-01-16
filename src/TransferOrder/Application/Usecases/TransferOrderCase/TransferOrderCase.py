@@ -375,14 +375,24 @@ class TransferOrderCase(ITransferOrderCaseApplication):
                 )
             
             if channelIdentification == "11":
-                asyncio.create_task(
-                    self.__call_external_transfers_risk_assesment.evaluate_risk(
-                        channel_identification=channelIdentification,
-                        message_identification=messageIdentification,
-                        request_body= operation,
-                        device=request.CreateExternalTransfers.Device
-                    )
+                fraud_response = await self.__call_external_transfers_risk_assesment.evaluate_risk(
+                    channel_identification=channelIdentification,
+                    message_identification=messageIdentification,
+                    request_body= operation,
+                    device=request.CreateExternalTransfers.Device
                 )
+
+                # Evaluar respuesta de Ceptinel
+                if fraud_response.statusCode == 200 and fraud_response.data:
+                    fraud_indicator = fraud_response.data.get('EvaluationTransactionResponse', {}).get('FraudIndicator', {})
+                    fraud_detected = fraud_indicator.get('FraudDetected', False)
+                    recommended_action = fraud_indicator.get('RecommendedAction', 'ALLOW')
+
+                    if fraud_detected or recommended_action == "BLOCK":
+                        return self.__easy_response.EasyListErrorRespond([GlobalErrorAdapter(
+                            status_code="6020",
+                            message=MessageException.getErrorByCode(6020)
+                        )])
 
             generar_orden_response: HttpResponseEntity = await self.__call_payment_order_command.payment_transfer_create(
                 channelIdentification=channelIdentification,

@@ -17,7 +17,7 @@ class FraudInternalTransfersRiskAssesmentCommand(IPaymentOrderProcedureInternalT
     def __init__(self):
         self.__http_client: IHttpClientApplication = get_dependency(IHttpClientApplication)
 
-    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: CreateProcedureInternalTransfersRequestEntity, device: DeviceEntity) -> None:
+    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: CreateProcedureInternalTransfersRequestEntity, device: DeviceEntity) -> BaseResponseEntity:
         
         token = await AuthCognito().get_token()
         

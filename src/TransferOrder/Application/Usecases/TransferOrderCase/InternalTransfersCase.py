@@ -120,14 +120,21 @@ class InternalTransfersCase(IInternalTransfersCaseApplication):
         device = DeviceMapper.to_entity(create_internal_transfers_request.CreateInternalTransfers.Device)
 
         if channel_identification == "11":
-            asyncio.create_task(
-                    self.__call_internal_transfers_risk_assesment.evaluate_risk(
-                        channel_identification=channel_identification,
-                        message_identification=message_identification,
-                        request_body= operation,
-                        device=device
-                    )
+            fraud_response = await self.__call_internal_transfers_risk_assesment.evaluate_risk(
+                channel_identification=channel_identification,
+                message_identification=message_identification,
+                request_body= operation,
+                device=device
             )
+
+            # Evaluar respuesta de Ceptinel
+            if fraud_response.statusCode == 200 and fraud_response.data:
+                fraud_indicator = fraud_response.data.get('EvaluationTransactionResponse', {}).get('FraudIndicator', {})
+                fraud_detected = fraud_indicator.get('FraudDetected', False)
+                recommended_action = fraud_indicator.get('RecommendedAction', 'ALLOW')
+
+                if fraud_detected or recommended_action == "BLOCK":
+                    return self.__easy_bian_response.easy_error_respond("6020", MessageException.getErrorByCode(6020))
 
         create_transfers: BaseResponseEntity = await self.__call_payment_order_internal_transfers.create(
             channel_identification=channel_identification,

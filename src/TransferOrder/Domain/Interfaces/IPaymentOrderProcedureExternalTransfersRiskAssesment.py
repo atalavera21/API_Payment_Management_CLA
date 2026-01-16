@@ -6,5 +6,5 @@ from TransferOrder.Domain.Entity.CreateTransferOrder.CreateTransferOrderRequest 
 
 class IPaymentOrderProcedureExternalTransfersRiskAssesment(ABC):
     @abstractmethod
-    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: Dict[str, Any], device: DeviceAdapter) -> None:
+    async def evaluate_risk(self, channel_identification: str, message_identification: str, request_body: Dict[str, Any], device: DeviceAdapter) -> BaseResponseEntity:
         pass

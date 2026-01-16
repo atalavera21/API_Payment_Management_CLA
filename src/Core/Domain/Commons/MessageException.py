@@ -36,7 +36,8 @@ class MessageException:
         6016: "Traza de consulta inválida, debe contener valores hexadecimales.",
         6017: "Error al crear la orden de transferencia.",
         6018: "Hubo un error en la cuenta origen (##)",
-        6019: "Hubo un error en la cuenta destino (##)"
+        6019: "Hubo un error en la cuenta destino (##)",
+        6020: "Operación bloqueada por detección de fraude."
     }
     
     @classmethod
